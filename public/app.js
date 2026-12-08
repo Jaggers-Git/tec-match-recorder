@@ -341,6 +341,22 @@
     const smoothOn = wantSmooth && !!smooth.stream;
     setLive('program', want && !smoothOn);
     setLive('preview', want && hasPreview);
+    // Audio check: an audio-only source (the casters' Discord capture, a mic) that some stream scenes don't hear,
+    // or that is muted, with a button that fixes it in OBS.
+    const issues = (S.audio && S.audio.issues) || [];
+    const aw = $('#audio-warn');
+    const akey = JSON.stringify(issues);
+    if (aw.dataset.key !== akey) {
+      aw.dataset.key = akey;
+      aw.hidden = !issues.length;
+      const nice = (n) => n.replace(/^MM /, '').replace(/^TEC Replay$/, 'Replay');
+      aw.innerHTML = issues.map((s) => {
+        const miss = s.missing.length ? `is not heard on ${s.missing.map(nice).join(', ')}${s.inScenes.length ? ` (only on ${s.inScenes.map(nice).join(', ')})` : ''}` : '';
+        const text = `<b>Audio:</b> "${esc(s.name)}" ${esc([miss, s.muted ? 'is muted in OBS' : ''].filter(Boolean).join(' and '))}`;
+        const label = s.missing.length && s.muted ? 'Add it and unmute' : s.missing.length ? `Add it to ${s.missing.length === 1 ? 'that scene' : 'those scenes'}` : 'Unmute';
+        return `<div class="aw-row"><span>${text}</span><button type="button" class="small" data-audio-fix="${esc(s.name)}" data-unmute="${s.muted ? '1' : ''}">${label}</button></div>`;
+      }).join('');
+    }
     $('#live-preview-wrap').hidden = !hasPreview;
     $('#live-views').classList.toggle('single', !hasPreview);
     // The Transition sits between the pictures while scene changes go to a Preview there is.
@@ -711,6 +727,15 @@
     setTimeout(() => { takeBusy = false; btn.disabled = false; btn.classList.remove('flash'); }, 1300);
   }
   $('#btn-take').addEventListener('click', () => takeLive(false));
+  $('#audio-warn').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-audio-fix]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await api('POST', '/api/audio/fix', { source: b.dataset.audioFix, unmute: !!b.dataset.unmute });
+      toast(r.added && r.added.length ? `"${b.dataset.audioFix}" is now in ${r.added.join(', ')}.` : `"${b.dataset.audioFix}" fixed.`);
+    } catch (e) { toast(e.message, { error: true }); b.disabled = false; }
+  });
   document.addEventListener('keydown', (ev) => {
     if ((ev.key !== 't' && ev.key !== 'T') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
     // Never while typing, or with a window (Settings, the character picker, How to) open over the dashboard.

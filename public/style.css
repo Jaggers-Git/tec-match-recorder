@@ -63,6 +63,10 @@ input[type="checkbox"] { width: auto; }
 
 .banner { padding: 10px 16px; background: #3a1c19; color: #ffc4be; border-bottom: 1px solid #5c2a25; }
 .banner.warn { background: #3a331f; color: #ffe9a8; border-color: #5a4d2a; }
+/* Audio check (Live output): a source the stream scenes don't all hear, or a muted one, with its fix. */
+.audio-warn { display: grid; gap: 6px; margin: 0 0 10px; padding: 8px 12px; background: #3a331f; color: #ffe9a8; border: 1px solid #5a4d2a; border-radius: 8px; font-size: 13px; }
+.audio-warn .aw-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.audio-warn .aw-row span { flex: 1; min-width: 200px; }
 
 /* Record mode: bracket and current set side by side, the log under them. Broadcast mode adds the live
    output, instant replay and stream screens, and folds the log. Every device follows the station's mode. */

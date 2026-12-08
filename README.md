@@ -486,6 +486,26 @@ Storage: `data/templates/` holds the learned name masks (plus a crop of each so 
 - YouTube strips punctuation from file names, so set each title in Studio from the manifest rather than trusting
   the upload name. Upload as Unlisted first, then flip to Public once the playlist is in order.
 
+## Audio check (casters on every scene)
+
+OBS plays a source only on the scenes that contain it. The recorder's scenes (Starting Soon, BRB, End, Casters and
+the Replay scene) hold its pages, so a casters' Discord call capture (Application Audio Capture) or a mic added to the
+gameplay scene alone goes silent each time one of them goes live, replays included. That is what happened at the
+Fall Finals on Dec 5, 2026: the casters were on some scenes and not others.
+
+- **Check.** While OBS is connected, the recorder reads the scenes the stream uses (the gameplay scene, Starting Soon,
+  BRB, End, Casters and Replay, looking inside nested scenes and groups and leaving hidden items out) and finds every
+  audio-only source (Application Audio Capture, Audio Input and Output Capture) that some of them don't hear, or that
+  is muted. It checks again whenever a source is added, removed, shown, hidden, muted or renamed in OBS.
+- **Warn.** A strip at the top of Live output names the source and the scenes it's missing from ("Discord Casters"
+  is not heard on Starting Soon, BRB, Casters), with **Add it to those scenes** (one more item of the same source in
+  each, so its volume, filters and mute stay shared) or **Unmute**. The session log records each finding and fix.
+- **Prevent.** **Add the stream scenes** and the Replay scene now take the gameplay scene's audio-only sources with
+  them, so a new station starts with the casters on every scene.
+- OBS's global audio devices (Settings, Audio: Desktop Audio, Mic/Aux) play on every scene, so the check leaves them
+  out. A Desktop Audio that also hears the Discord call plays the casters twice (it sounds like an echo): when Discord
+  is captured on its own, set Desktop Audio to a device Discord doesn't play to, or mute it.
+
 ## Stream Deck
 
 Every recorder action is a plain link that a Stream Deck key can press, with no plugin: Settings, **Stream Deck**
@@ -757,6 +777,7 @@ with Nintendo, Bandai Namco, Capcom, OBS or start.gg.
 | Clips run shorter or longer than the setting | They start on a keyframe. Set a 2 second keyframe interval on the recording encoder. |
 | **▶** in the replay list shows an error | The browser cannot play that file, usually an MKV. Record in Hybrid MP4; the clip still plays on stream. |
 | Replay waits in Preview | Scene changes go to Preview: press **Transition** (or T). Or set them to Program in Settings. |
+| Casters (or a mic) drop out on some scenes | The source is only in some scenes: the Audio strip in Live output names them; **Add it to those scenes**. |
 | Live output picture is black | OBS is not connected, or *Hide picture* is ticked on that device. With vMix, the picture needs vMix on the same PC. |
 | "Port 8420 is already in use" | The recorder is already running (check the taskbar), or change `port` in `data/config.json`. |
 | A stage chip is wrong | Pick the right stage on the chip. The recorder fixes the set and learns how this station shows that stage. |

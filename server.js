@@ -21,6 +21,7 @@ const { Trainer } = require('./lib/trainer');
 const { VmixClient } = require('./lib/vmix');
 const { Updater } = require('./lib/updater');
 const { Replay, SCENE: REPLAY_SCENE, clampSpeed } = require('./lib/replay');
+const audioCheck = require('./lib/audiocheck');
 const { STAGES } = require('./lib/stages');
 const { isTeamGame, teamGameInfo, seriesState, applyMapAction } = require('./lib/teamgames');
 const { LiveFeed } = require('./lib/live');
@@ -607,7 +608,9 @@ const EVENT_SUB_SCENES = 4;           // program and preview scene changes, scen
 const EVENT_SUB_OUTPUTS = 64;         // recording and replay buffer
 const EVENT_SUB_MEDIA_INPUTS = 256;   // the replay clip ending
 const EVENT_SUB_UI = 1024;            // Studio Mode on or off
-const EVENT_SUBS = EVENT_SUB_GENERAL | EVENT_SUB_CONFIG | EVENT_SUB_SCENES | EVENT_SUB_OUTPUTS | EVENT_SUB_MEDIA_INPUTS | EVENT_SUB_UI;
+const EVENT_SUB_INPUTS = 8;           // a source muted, renamed or removed (the audio check)
+const EVENT_SUB_SCENE_ITEMS = 128;    // sources added to, removed from, shown or hidden in scenes (the audio check)
+const EVENT_SUBS = EVENT_SUB_GENERAL | EVENT_SUB_CONFIG | EVENT_SUB_SCENES | EVENT_SUB_OUTPUTS | EVENT_SUB_MEDIA_INPUTS | EVENT_SUB_UI | EVENT_SUB_INPUTS | EVENT_SUB_SCENE_ITEMS;
 const outputState = (s) => (s === 'OBS_WEBSOCKET_OUTPUT_STARTED' ? 'started' : s === 'OBS_WEBSOCKET_OUTPUT_STOPPED' ? 'stopped' : s);
 
 class ObsClient {
@@ -737,6 +740,14 @@ class ObsClient {
       case 'VirtualcamStateChanged':
         this.virtualCam = !!data.outputActive;
         this.emit('event', { type: 'scene' });
+        break;
+      case 'SceneItemCreated':
+      case 'SceneItemRemoved':
+      case 'SceneItemEnableStateChanged':
+      case 'InputMuteStateChanged':
+      case 'InputNameChanged':
+      case 'InputRemoved':
+        this.emit('event', { type: 'audio-scenes' });
         break;
       case 'ReplayBufferStateChanged':
         this.emit('event', { type: 'replay-state', state: outputState(data.outputState), active: !!data.outputActive });
@@ -917,6 +928,7 @@ async function tryObsAutoConfig({ force = false } = {}) {
 }
 obs.on('status', (s) => { if (s === 'auth-failed' || s === 'disconnected') tryObsAutoConfig(); });
 function onSwitcherEvent(ev) {
+  if (['ready', 'scene', 'audio-scenes'].includes(ev.type)) scheduleAudioCheck();
   if (ev.type === 'ready') {
     if (ev.recording && !state.rec.active && !(testRec && testRec.running)) adoptRecording(Date.now() - (ev.durationMs || 0));
     if (!ev.recording && state.rec.active) {
@@ -1872,6 +1884,8 @@ function coreSnapshot() {
     // Team games: modes, map suggestions and header sizes, and the series on the current set.
     teamGames: teamGameInfo(),
     series: isTeamGame(state.current.game) ? seriesState(state.current) : null,
+    // Audio check: audio-only sources not heard on every stream scene, or muted (OBS only).
+    audio: audioState ? { scenes: audioState.scenes, issues: audioIssues(), checked: audioState.sources.length } : null,
     // The logos that match the current set's two names ('' where there is none), for every scoreboard.
     teamLogos: { p1: teamLogoFor(state.current.p1), p2: teamLogoFor(state.current.p2) },
     version: APP_VERSION,
@@ -2079,7 +2093,54 @@ const detector = new Detector({
 });
 const trainer = new Trainer({ dataDir: DATA_DIR, obs, detector, getCfg: () => cfg, log, onChange: () => broadcastTrain() });
 // ---------- instant replay and the live output picture (Broadcast mode) ----------
+// ---------- audio check (lib/audiocheck.js) ----------
+// The scenes the stream uses: the gameplay scene, the recorder's screens and the replay scene, as OBS has them.
+function streamScenes(scenes) {
+  return [gameplaySceneName(scenes), ...SCREENS.map((s) => s.scene), REPLAY_SCENE].filter((n, i, a) => n && scenes.includes(n) && a.indexOf(n) === i);
+}
+let audioState = null;
+let audioTimer = null;
+function scheduleAudioCheck() {
+  clearTimeout(audioTimer);
+  audioTimer = setTimeout(() => runAudioCheck().catch((e) => log(`Audio check: ${e.message}`)), 800);
+}
+async function runAudioCheck() {
+  if (sw !== obs || obs.status !== 'connected') { audioState = null; return null; }
+  const scenes = (await obs.request('GetSceneList')).scenes.map((s) => s.sceneName);
+  const was = JSON.stringify(audioIssues());
+  audioState = await audioCheck.check(obs, streamScenes(scenes));
+  const now = audioIssues();
+  if (JSON.stringify(now) !== was) {
+    for (const s of now) log(`Audio check: "${s.name}"${s.missing.length ? ` is not heard on ${s.missing.join(', ')}` : ''}${s.muted ? `${s.missing.length ? ' and' : ''} is muted` : ''}`);
+    broadcast();
+  }
+  return audioState;
+}
+// What the dashboard shows: audio-only sources missing from a stream scene, or muted.
+function audioIssues() {
+  return audioState ? audioState.sources.filter((s) => s.missing.length || s.muted).map(({ name, missing, muted, inScenes }) => ({ name, missing, muted, inScenes })) : [];
+}
+// New scenes made by the recorder hear what the gameplay scene hears (audio-only sources), so the casters'
+// Discord capture or a mic carries on when Starting Soon, BRB, End, Casters or Replay goes live.
+async function copyGameplayAudio(targets) {
+  if (sw !== obs || obs.status !== 'connected') return [];
+  const scenes = (await obs.request('GetSceneList')).scenes.map((s) => s.sceneName);
+  const gameplay = gameplaySceneName(scenes);
+  if (!gameplay) return [];
+  let special = {};
+  try { special = await obs.request('GetSpecialInputs'); } catch { /* none */ }
+  const globals = new Set(Object.values(special || {}).filter(Boolean));
+  const done = [];
+  for (const name of (await audioCheck.heardIn(obs, gameplay)).keys()) {
+    if (globals.has(name)) continue;
+    const added = await audioCheck.addToScenes(obs, name, targets.filter((t) => t !== gameplay && scenes.includes(t)));
+    if (added.length) { log(`Audio: "${name}" from "${gameplay}" added to ${added.join(', ')}`); done.push(name); }
+  }
+  scheduleAudioCheck();
+  return done;
+}
 const replay = new Replay({
+  onSceneInstalled: (scene) => copyGameplayAudio([scene]),
   getCfg: () => cfg,
   saveConfig,
   log,
@@ -2544,9 +2605,11 @@ async function installScenes() {
   if (!cfg.scenes.after) cfg.scenes.after = 'MM BRB';
   if (!cfg.scenes.gameplay && gameplayScene) cfg.scenes.gameplay = gameplayScene;
   saveConfig();
+  // The casters' Discord capture (or any audio-only source) in the gameplay scene goes into these scenes too.
+  const audio = await copyGameplayAudio(SCREENS.map((s) => s.scene)).catch((e) => { log(`Audio: ${e.message}`); return []; });
   log(`Scenes ready in OBS: ${done.join(', ')}${game ? `; Casters shows "${game.inputName}"` : ''}${cam ? ` and camera "${cam.inputName}"` : ''}`);
   broadcast();
-  return { ok: true, scenes: done, game: game ? game.inputName : '', cam: cam ? cam.inputName : '' };
+  return { ok: true, scenes: done, game: game ? game.inputName : '', cam: cam ? cam.inputName : '', audio };
 }
 // vMix: the three pages as Browser inputs. The camera and gameplay go into Casters as layers in vMix
 // (Input settings, Layers), which the README walks through.
@@ -2712,6 +2775,23 @@ async function handleDetectApi(route, req, res, url) {
         await sendScene(String(body.scene || ''));
         sendJson(res, 200, { ok: true, to: scenesTo() });
       } catch (e) { sendJson(res, 400, { error: e.message }); }
+      return true;
+    }
+    // Audio check: make every stream scene hear a source, or unmute it.
+    case 'POST /api/audio/fix': {
+      const b = await readBody(req);
+      try {
+        if (sw !== obs || obs.status !== 'connected') throw new Error('OBS is not connected');
+        await runAudioCheck();
+        const s = audioState && audioState.sources.find((x) => x.name === String(b.source || ''));
+        if (!s) throw new Error('That source is not in the stream scenes any more');
+        const added = s.missing.length ? await audioCheck.addToScenes(obs, s.name, s.missing) : [];
+        if (b.unmute && s.muted) await obs.request('SetInputMute', { inputName: s.name, inputMuted: false });
+        log(`Audio: "${s.name}"${added.length ? ` added to ${added.join(', ')}` : ''}${b.unmute && s.muted ? ' unmuted' : ''}`);
+        await runAudioCheck();
+        broadcast();
+        sendJson(res, 200, { ok: true, added });
+      } catch (e) { sendJson(res, 409, { error: e.message }); }
       return true;
     }
     case 'POST /api/scenes/transition': {

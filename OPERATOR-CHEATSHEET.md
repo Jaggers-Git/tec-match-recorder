@@ -31,6 +31,7 @@
 4. Pick a speed (**50%** is a good slow motion), then **Play last on air**, or **On air** on any clip. It lands in Preview: **Transition** to air it.
    The list runs oldest at the top, newest at the bottom, under a heading per set. With **Keep going** ticked, the clips below it follow in order, marked Next, Then and Played. Replays play silent, so the casters talk over them.
 5. When the last clip ends, the scene that was live before goes back to air by itself. **Back to ...** does it sooner.
+6. A yellow **Audio** strip over the pictures means a source (the casters' Discord capture, a mic) is missing from some scenes or muted: press its button before going live.
 6. Want to find the moment first? **▶** plays the clip in the panel, off air. Tap **☆** to star the good ones.
 
 **Rules of thumb**
