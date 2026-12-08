@@ -147,8 +147,8 @@ The **Record | Broadcast** switch in the header changes the dashboard on every d
   session log. With *Also in Record mode* ticked in Settings, *Instant replay*, the replay buffer keeps running here
   too and a small **Save clip (last 15 s)** button under the record button saves a highlight clip into the Replays
   folder (see [Instant replay](#instant-replay)).
-- **Broadcast mode** is for a station that also runs the stream. Along the top sit **Live output**, with the scene
-  buttons and **Transition ▶** under it, and **Instant replay** beside it. Below them: a narrow bracket list, the
+- **Broadcast mode** is for a station that also runs the stream. Along the top sit **Live output**, with a big
+  **Transition** button between Preview and Program and the scene buttons under them, and **Instant replay** beside it. Below them: a narrow bracket list, the
   current set as a compact scoreboard control with a slim record bar, the Stream screens panel, and the session log
   folded (**Show** opens it, and each device remembers). Stream screens and the scene buttons appear in this mode
   only.
@@ -173,7 +173,8 @@ across the top with the current set and the replay panel side by side under them
   feed to remote casters, may be using it too). The browser asks once for camera permission. The camera is a device
   of the OBS PC, and browsers only open cameras on a secure page (http://localhost counts), so it works in a browser
   on the OBS PC; a phone or second laptop keeps the snapshots, and so does a page where the camera does not open.
-  Preview stays on snapshots, since OBS has one Virtual Camera. It shows whatever OBS sends it: Program, unless its
+  Preview stays on snapshots, since OBS has one Virtual Camera, and comes at Program's pace (about 5 a second)
+  while no page asks for Program snapshots: the same work for OBS as before. It shows whatever OBS sends it: Program, unless its
   output type was changed in OBS (the gear beside Start Virtual Camera). The cost is OBS copying each output frame
   off the graphics card for the camera, as it does for any webcam feed; the page's memory stays small.
 - vMix has no image feed in its API, so with vMix the picture comes from snapshots: 1 to 2 frames a second, and only
@@ -222,11 +223,16 @@ Hybrid MP4 (or MP4) recording gives clips that play everywhere, the dashboard's 
 *Automatically remux to mp4*, OBS remuxes every replay too and opens its remux window each time; the recorder files the
 .mp4 once it is written.
 
+**The clip list runs in the order things happened**: oldest at the top, newest at the bottom (it scrolls to a new
+clip), under a heading for each set (its letter, the two names and the round). Each clip carries its number in that
+set, as its file name does ("C Replay 2"), the time it was saved and how long ago, and its own name once it has one.
+
 **Slow motion on stream.** Pick a speed (100, 75, 50 or 25 percent, or the slider down to 10), then **Play last on
-air**, or **On air** on any clip in the list. With *Play the clips after it too* ticked under the buttons (the
-default), the replay keeps going: **On air** on a clip plays it and then every clip saved after it, oldest first, at
-the same speed, and a clip saved while they play joins the end. The panel shows "Clip 2 of 5" as it goes. Untick it
-to play one clip at a time.
+air**, or **On air** on any clip in the list. With *Keep going: the clips below it play next* ticked under the
+buttons (the default), the replay keeps going down the list: **On air** on a clip plays it and then every clip below
+it, oldest first, at the same speed, and a clip saved while they play joins the end. While a run plays, each clip in
+it shows where it stands (**On air**, **Next**, **Then**, **Played**, and **Cued** while it waits in Preview), and the
+panel shows "Clip 2 of 5". Untick it to play one clip at a time.
 
 - The first time, the recorder adds the scene **TEC Replay** to OBS (or press *Add replay scene to OBS* in Settings,
   *Instant replay*): a Media Source "TEC Replay Clip" fitted to the canvas and, on top, a Browser Source "TEC Replay
@@ -256,8 +262,8 @@ to play one clip at a time.
 - A replay put on air during a recording ends up in that VOD, as it would in any broadcast.
 
 **Checking a clip first.** **▶** on a clip plays it inside the panel at the chosen speed, off air, so a one-monitor
-station can find the moment before putting it on stream. With *Play the clips after it too* ticked, the panel's
-player goes on to the clips saved after it as well.
+station can find the moment before putting it on stream. With *Keep going* ticked, the panel's player goes on to the
+clips below it as well.
 
 **Naming clips.** Tap a clip's name (✎) to give it a title, like "Liva's ledge read". The title shows in the list
 and the starred-clips export, and the file is renamed to match
@@ -480,6 +486,27 @@ Storage: `data/templates/` holds the learned name masks (plus a crop of each so 
 - YouTube strips punctuation from file names, so set each title in Studio from the manifest rather than trusting
   the upload name. Upload as Unlisted first, then flip to Public once the playlist is in order.
 
+## Stream Deck
+
+Every recorder action is a plain link that a Stream Deck key can press, with no plugin: Settings, **Stream Deck**
+lists them with a **Copy** button each. In the Stream Deck app, drag a **Website** action onto a key, paste the link,
+and tick **GET request in background**. Bitfocus Companion's Generic HTTP module takes the same links, and OBS's own
+Stream Deck actions (Save Replay, scenes, recording) keep working alongside; a Save Replay from OBS lands in the
+replay list like the REPLAY button.
+
+| Link (after `http://localhost:8420/deck/<key>/`) | What it does |
+|---|---|
+| `transition` | Takes Preview live |
+| `scene/gameplay`, `scene/starting`, `scene/brb`, `scene/end`, `scene/casters` | Sends that scene to Preview (or Program, as Settings says); any scene's own name works too |
+| `replay` | REPLAY: saves the last seconds |
+| `replay/play`, `replay/back` | Plays the last replay on air; back from the replay |
+| `record/toggle` (or `record/start`, `record/stop`) | Start recording, or End & Save |
+| `score/1/up`, `score/1/down`, `score/2/up`, `score/2/down` | A win, map or stock up or down (as the scoreboard counts) |
+| `map/1/won`, `map/2/won`, `map/undo` | Overwatch and Marvel Rivals: the map's result, or undo it |
+
+Each link answers with a line of text (`OK: ...` or `Error: ...`), and the session log records it. The key in the
+links keeps web pages open on the station from pressing them; **New key** changes it, and the old links stop working.
+
 ## Running it on another PC, or from a phone
 
 - Copy the whole folder to the rig, install Node.js there, run `Start Recorder.bat`. Done.
@@ -527,7 +554,9 @@ OBS (or that input in vMix). Before the stream screens are added, a link there o
 
 **Preview or Program** (Settings, *Scene changes from the recorder go to*): by default every scene change from the
 recorder lands in **Preview** (OBS Studio Mode, vMix Preview) and nothing goes live until you take it with the
-transition, from OBS or vMix as usual or with **Transition ▶** under the live picture. Pick *Program* to have the
+transition, from OBS or vMix as usual, with the **Transition** button between the two pictures, or with **T** on the
+keyboard (not while typing in a box, and one transition per press: it rests for the length of a stinger). Pick
+*Program* to have the
 buttons and the automatic switching cut straight away instead. With Studio Mode off, OBS has no Preview, so Preview
 mode reports that rather than cutting live.
 
@@ -556,7 +585,7 @@ cut comes at 0.6.
   with the video file left empty.
 - Then Settings, *Stinger transition*, **Set up stinger in OBS**. The recorder fills in the theme's video, a
   transition point of 600 ms (type Time), *Preload video to RAM* and software decoding, and makes it OBS's current
-  transition. From then on it plays for every transition: Transition ▶ and the scene buttons, OBS's own Transition
+  transition. From then on it plays for every transition: the Transition button, T and the scene buttons, OBS's own Transition
   button and hotkeys, and replays going to air and back.
 - Changing the theme swaps the stinger's video straight away. Each time the recorder connects it points the
   stinger at its own copy of the file again (so a moved app folder keeps working) without changing which
@@ -727,7 +756,7 @@ with Nintendo, Bandai Namco, Capcom, OBS or start.gg.
 | "OBS did not save the replay" | A paused recording blocks replay saves in OBS. Resume it and press REPLAY again. |
 | Clips run shorter or longer than the setting | They start on a keyframe. Set a 2 second keyframe interval on the recording encoder. |
 | **▶** in the replay list shows an error | The browser cannot play that file, usually an MKV. Record in Hybrid MP4; the clip still plays on stream. |
-| Replay waits in Preview | Scene changes go to Preview: press **Transition ▶**. Or set them to Program in Settings. |
+| Replay waits in Preview | Scene changes go to Preview: press **Transition** (or T). Or set them to Program in Settings. |
 | Live output picture is black | OBS is not connected, or *Hide picture* is ticked on that device. With vMix, the picture needs vMix on the same PC. |
 | "Port 8420 is already in use" | The recorder is already running (check the taskbar), or change `port` in `data/config.json`. |
 | A stage chip is wrong | Pick the right stage on the chip. The recorder fixes the set and learns how this station shows that stage. |

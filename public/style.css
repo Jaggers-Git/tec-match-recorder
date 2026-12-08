@@ -129,7 +129,20 @@ input[type="checkbox"] { width: auto; }
 .small-check { font-size: 13px; color: var(--muted); margin: 0; gap: 6px; }
 .live-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
 .live-views.single { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 600px) { .live-views { grid-template-columns: minmax(0, 1fr); } .live-view.program { order: -1; } }
+/* With Preview showing and scene changes going to Preview: the Transition between the two pictures. */
+.live-views.with-take { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+.live-take { display: flex; align-items: center; }
+.take-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 108px; min-height: 120px; padding: 12px 6px; font-size: 13px; letter-spacing: .04em; }
+.take-btn .take-arrow { font-size: 30px; line-height: 1; }
+.take-btn kbd { font-family: var(--display); font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid currentColor; opacity: .75; }
+.take-btn:disabled { opacity: .55; cursor: default; }
+.take-btn.flash { box-shadow: 0 0 0 3px var(--focus-ring, rgba(255,255,255,.25)), 0 0 22px var(--brand-fill); }
+@media (max-width: 600px) {
+  .live-views, .live-views.with-take { grid-template-columns: minmax(0, 1fr); }
+  .live-view.program { order: -1; }
+  .live-view.preview { order: 1; }
+  .take-btn { width: 100%; min-height: 0; flex-direction: row; }
+}
 .live-views.single .live-view { width: min(100%, calc(46vh * 16 / 9)); justify-self: center; }
 .live-view { margin: 0; position: relative; background: #000; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
 .live-view img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -171,6 +184,17 @@ input[type="range"] { padding: 0; border: none; background: transparent; accent-
 .replay-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
 .replay-list li.empty { display: block; background: none; border-style: dashed; }
 .replay-list li.playing { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+/* The list runs oldest to newest, top to bottom, under a heading per set. */
+.replay-list li.set-head { display: block; position: sticky; top: 0; z-index: 1; background: var(--panel); border: 0; border-radius: 0; padding: 8px 2px 2px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.replay-list li.set-head b { color: var(--text); font-family: var(--display); letter-spacing: .1em; margin-right: 6px; }
+.replay-list li.played { opacity: .55; }
+.replay-list .clip-lead { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 2.6em; }
+.replay-list .clip-no { font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1; }
+.replay-list .run-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-family: var(--display); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; vertical-align: middle; }
+.replay-list .run-badge.on-air { background: var(--rec); color: #fff; }
+.replay-list .run-badge.next { background: var(--brand-fill); color: var(--on-brand); }
+.replay-list .run-badge.later { border: 1px solid var(--border); color: var(--muted); }
+.replay-list .run-badge.done { border: 1px solid var(--border); color: var(--muted); }
 .replay-list li.checking { background: var(--selected-bg); }
 .replay-list .info { display: flex; flex-direction: column; min-width: 0; }
 .replay-list .info b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -247,6 +271,10 @@ button.primary { background: var(--brand-fill); color: var(--on-brand); border: 
 .team-logo-pv { position: absolute; top: -6px; right: 0; width: 28px; height: 28px; object-fit: contain; background: #f3f4f6; border-radius: 5px; padding: 2px; box-sizing: border-box; }
 /* Settings, Team logos: one row per logo. */
 .team-logos { display: grid; gap: 6px; margin-top: 8px; }
+/* Settings, Stream Deck: one row per action, with its link and a Copy button. */
+.deck-links { display: grid; gap: 4px; margin-top: 8px; }
+.deck-links .deck-row { display: grid; grid-template-columns: minmax(150px, 34%) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.deck-links .deck-row input { font-family: ui-monospace, Consolas, monospace; font-size: 12px; min-width: 0; }
 .team-logos .tl-row { display: flex; align-items: center; gap: 8px; }
 .team-logos .tl-row img { flex: none; width: 40px; height: 40px; object-fit: contain; background: #f3f4f6; border-radius: 6px; padding: 3px; box-sizing: border-box; }
 .team-logos .tl-row input { flex: 1; min-width: 0; }

@@ -46,6 +46,10 @@
         <figcaption><b>Preview</b> <span id="live-preview-name"></span></figcaption>
         <div id="live-preview-off" class="off" hidden></div>
       </figure>
+      <!-- Transition: takes Preview live, between the two pictures as in OBS Studio Mode and vMix. -->
+      <div class="live-take" id="live-take" hidden>
+        <button type="button" class="primary take-btn" id="btn-take" title="Take Preview live with the current transition (keyboard: T)"><span class="take-arrow" aria-hidden="true">▶</span><span class="take-label">Transition</span><kbd>T</kbd></button>
+      </div>
       <figure class="live-view program">
         <img id="live-program" alt="Program output">
         <video id="live-program-video" muted playsinline autoplay hidden></video>
@@ -80,7 +84,7 @@
       <button id="btn-replay-buffer" type="button" class="small" hidden>Start buffer</button>
       <button id="btn-replay-folder" type="button" class="small" title="Open the folder the clips are saved in">Folder</button>
     </div>
-    <label class="check small-check play-on" title="On air (and ▶ here) keeps going through the clips saved after the one you start, oldest first, including any saved while they play. Back to live stops it."><input type="checkbox" id="replay-playon"> Play the clips after it too, in the order they happened</label>
+    <label class="check small-check play-on" title="On air (and ▶ here) keeps going down the list through the clips saved after the one you start, in the order they happened, including any saved while they play. Back to live stops it."><input type="checkbox" id="replay-playon"> Keep going: the clips below it play next</label>
     <div id="replay-starred" class="replay-actions" hidden>
       <span class="muted">Starred clips:</span>
       <button id="btn-queue-starred" type="button" class="small" title="Add every starred clip to the on-air queue, oldest first">Add to queue</button>
@@ -527,11 +531,20 @@
         </div>
       </fieldset>
       <fieldset>
+        <legend>Stream Deck</legend>
+        <div class="muted">Each recorder action is a link a Stream Deck key can press with no plugin: in the Stream Deck app, drag a <b>Website</b> action onto a key, paste the link, and tick <b>GET request in background</b>. Bitfocus Companion's Generic HTTP module takes the same links. OBS's own Stream Deck actions (Save Replay, scenes) keep working alongside. The links carry this station's key; <b>New key</b> changes it, and the old links stop working.</div>
+        <div id="deck-links" class="deck-links"></div>
+        <div class="row" style="align-items:center;margin-top:8px;gap:8px">
+          <button type="button" id="btn-deck-key" class="small">New key</button>
+          <span id="deck-status" class="muted"></span>
+        </div>
+      </fieldset>
+      <fieldset>
         <legend>Stinger transition</legend>
         <div class="stinger-row">
           <video id="stinger-preview" class="stinger-preview" muted loop playsinline autoplay title="The stinger for the theme picked above"></video>
           <div class="stinger-body">
-            <div class="muted">A 1.2 second stinger in the look of the theme picked above (each theme has its own) for every transition: <b>Transition ▶</b> and the scene buttons here, <span class="sw-name">OBS</span>'s own Transition button and hotkeys, and replays going to air and back. It covers the whole screen from about 0.3 to 0.95 seconds and the cut comes at 0.6, with the video preloaded, so the next scene never shows before it covers.</div>
+            <div class="muted">A 1.2 second stinger in the look of the theme picked above (each theme has its own) for every transition: <b>Transition</b> (or T) and the scene buttons here, <span class="sw-name">OBS</span>'s own Transition button and hotkeys, and replays going to air and back. It covers the whole screen from about 0.3 to 0.95 seconds and the cut comes at 0.6, with the video preloaded, so the next scene never shows before it covers.</div>
             <label class="check sw-obs" style="margin-top:8px"><input type="checkbox" name="stinger.enabled"> <span>Use the theme's stinger in OBS (it changes with the theme)</span></label>
             <div class="row sw-obs" style="align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px">
               <button type="button" id="btn-stinger-setup" class="small">Set up stinger in OBS</button>

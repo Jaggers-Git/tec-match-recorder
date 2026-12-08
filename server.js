@@ -116,6 +116,8 @@ const DEFAULT_CONFIG = {
   // Stinger transition: enabled keeps the theme's stinger (public/stingers/<theme>.webm) in OBS's Stinger
   // transition `name`, which "Set up stinger in OBS" picks and makes the current transition.
   stinger: { enabled: false, name: '' },
+  // Stream Deck links (/deck/<key>/...): the key is made on first use and kept in this file.
+  deck: { key: '' },
 };
 
 // ---------- utilities ----------
@@ -2094,9 +2096,15 @@ const replay = new Replay({
 });
 // Milliseconds between frames: OBS answers a small JPEG quickly; vMix writes a full-size PNG to disk each time.
 const LIVE_MS = { obs: { program: 200, preview: 500 }, vmix: { program: 700, preview: 1500 } };
+// While no page asks for Program snapshots (Smooth picture plays Program from OBS's Virtual Camera), Preview takes
+// Program's pace, about 5 frames a second: the same work for OBS as before.
+function liveMs(which) {
+  if (switcherId() === 'obs' && which === 'preview' && !live.watching('program')) return LIVE_MS.obs.program;
+  return LIVE_MS[switcherId()][which];
+}
 const live = new LiveFeed({
   log,
-  interval: (which) => LIVE_MS[switcherId()][which],
+  interval: (which) => liveMs(which),
   grab: async (which) => {
     if (sw.status !== 'connected') return null;
     if (sw === obs) return obs.liveFrame(which);
@@ -2112,7 +2120,7 @@ async function handleReplayApi(route, req, res, url) {
       // The newest frame; with ?after=<frame number the page already has>, 204 until a new one exists.
       const which = url.searchParams.get('which') === 'preview' ? 'preview' : 'program';
       const f = await live.frame(which);
-      const headers = { 'Cache-Control': 'no-store', 'X-Interval': String(LIVE_MS[switcherId()][which]) };
+      const headers = { 'Cache-Control': 'no-store', 'X-Interval': String(liveMs(which)) };
       if (!f) { res.writeHead(204, { ...headers, 'X-Frame': '0' }); res.end(); return true; }
       if (String(f.seq) === url.searchParams.get('after')) { res.writeHead(204, { ...headers, 'X-Frame': String(f.seq) }); res.end(); return true; }
       res.writeHead(200, { ...headers, 'Content-Type': f.type, 'Content-Length': f.buf.length, 'X-Frame': String(f.seq) });
@@ -3004,6 +3012,102 @@ function rebindServer() {
   }));
 }
 
+// ---------- Stream Deck ----------
+// Every action is a plain link, http://localhost:8420/deck/<key>/<action>, so a Stream Deck key (the Stream Deck
+// app's Website action with "GET request in background" ticked) or Bitfocus Companion (Generic HTTP) can press
+// it. The key keeps web pages open in a browser on this PC from pressing them; New key in Settings changes it.
+function deckKey() {
+  if (!cfg.deck || !/^[a-f0-9]{12}$/.test(cfg.deck.key || '')) {
+    cfg.deck = { ...(cfg.deck || {}), key: crypto.randomBytes(6).toString('hex') };
+    saveConfig();
+  }
+  return cfg.deck.key;
+}
+const DECK_ACTIONS = [
+  ['transition', 'Transition: take Preview live'],
+  ['scene/gameplay', 'Gameplay scene'],
+  ['scene/starting', 'Starting Soon scene'],
+  ['scene/brb', 'BRB scene'],
+  ['scene/end', 'End scene'],
+  ['scene/casters', 'Casters scene'],
+  ['replay', 'REPLAY: save the last seconds'],
+  ['replay/play', 'Play last replay on air'],
+  ['replay/back', 'Back from the replay'],
+  ['record/toggle', 'Start recording / End & Save'],
+  ['score/1/up', 'Team 1 +1 (wins, maps or stocks)'],
+  ['score/1/down', 'Team 1 -1'],
+  ['score/2/up', 'Team 2 +1'],
+  ['score/2/down', 'Team 2 -1'],
+  ['map/1/won', 'Team 1 won the map (Overwatch, Marvel Rivals)'],
+  ['map/2/won', 'Team 2 won the map'],
+  ['map/undo', 'Undo last map'],
+];
+function deckInfo() {
+  const base = `http://localhost:${cfg.port || 8420}/deck/${deckKey()}`;
+  return { base, actions: DECK_ACTIONS.map(([path, label]) => ({ label, url: `${base}/${path}` })) };
+}
+// The scene a Stream Deck key names: gameplay, starting, brb, end, casters or replay, else a scene by its name.
+async function deckScene(word) {
+  const scenes = sw === obs ? (await obs.request('GetSceneList')).scenes.map((s) => s.sceneName) : (sw.scenes || []);
+  const w = String(word || '').toLowerCase();
+  const screen = SCREENS.find((s) => s.id === w);
+  const name = w === 'gameplay' ? gameplaySceneName(scenes) : screen ? screen.scene : w === 'replay' ? REPLAY_SCENE
+    : scenes.find((n) => n.toLowerCase() === w) || '';
+  if (!name || !scenes.includes(name)) throw new Error(`No "${word}" scene in ${swName()}`);
+  return name;
+}
+async function handleDeck(req, res, url) {
+  const text = (code, body) => { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); };
+  const [, key, ...rest] = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  if (!key || key !== deckKey()) return text(403, 'Wrong Stream Deck key: copy the links again from Settings, Stream Deck');
+  const action = rest.join('/').toLowerCase();
+  const need = () => { if (sw.status !== 'connected') throw new Error(`${swName()} is not connected`); };
+  try {
+    let done = '';
+    if (action === 'transition') {
+      need();
+      await sw.transition();
+      done = 'Preview taken to Program';
+    } else if (rest[0] === 'scene' && rest[1]) {
+      need();
+      const name = await deckScene(rest.slice(1).join('/'));
+      await sendScene(name);
+      done = `"${name}" sent to ${scenesTo() === 'program' ? 'Program' : 'Preview'}`;
+    } else if (action === 'replay' || action === 'replay/save') {
+      await replay.save();
+      done = 'Replay saved';
+    } else if (action === 'replay/play') {
+      await replay.play('', undefined);
+      done = 'Last replay on air';
+    } else if (action === 'replay/back') {
+      await replay.back();
+      done = 'Back from the replay';
+    } else if (action === 'record/start' || (action === 'record/toggle' && !state.rec.active)) {
+      await startRecording();
+      done = 'Recording';
+    } else if (action === 'record/stop' || action === 'record/toggle') {
+      await stopRecording();
+      done = 'Ended and saved';
+    } else if (rest[0] === 'score' && /^[12]$/.test(rest[1] || '') && /^(up|down)$/.test(rest[2] || '')) {
+      const k = rest[1] === '2' ? 'score2' : 'score1';
+      state.current[k] = clampScore((state.current[k] || 0) + (rest[2] === 'up' ? 1 : -1));
+      persistState();
+      broadcast();
+      done = `${state.current.score1} - ${state.current.score2}`;
+    } else if (rest[0] === 'map' && (action === 'map/undo' || (/^[12]$/.test(rest[1] || '') && rest[2] === 'won'))) {
+      if (!isTeamGame(state.current.game)) throw new Error('Maps are for team games (Overwatch, Marvel Rivals)');
+      applyMapAction(state.current, state.current.game, action === 'map/undo' ? { action: 'undo' } : { action: 'win', side: Number(rest[1]) });
+      persistState();
+      broadcast();
+      done = action === 'map/undo' ? 'Last map undone' : `Map to ${state.current[`p${rest[1]}`] || `Team ${rest[1]}`}`;
+    } else return text(404, `No Stream Deck action "${action}". The list is in Settings, Stream Deck`);
+    log(`Stream Deck: ${done}`);
+    return text(200, `OK: ${done}`);
+  } catch (e) {
+    log(`Stream Deck (${action}): ${e.message}`);
+    return text(409, `Error: ${e.message}`);
+  }
+}
 async function handleApi(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   switch (route) {
@@ -3012,6 +3116,11 @@ async function handleApi(req, res, url) {
     case 'GET /api/fighters': return sendJson(res, 200, readJson(FIGHTERS_PATH, []));
     case 'GET /api/log': return sendJson(res, 200, state.log);
     case 'GET /api/config': return sendJson(res, 200, publicConfig());
+    // Settings, Stream Deck: the links, and a new key (the old links stop working).
+    case 'GET /api/deck': return sendJson(res, 200, deckInfo());
+    case 'POST /api/deck/new-key':
+      cfg.deck = { ...(cfg.deck || {}), key: '' };
+      return sendJson(res, 200, deckInfo());
     case 'GET /api/events': {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       res.write(': connected\n\n');
@@ -3162,7 +3271,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/') && url.pathname !== '/api/pin' && !isLocalRequest(req) && !requestHasPin(req, url)) {
       return sendJson(res, 401, { error: 'This dashboard needs the PIN from Settings on the recording PC', pinRequired: true });
     }
-    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    if (url.pathname.startsWith('/deck/')) await handleDeck(req, res, url);
+    else if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else serveStatic(res, url.pathname, url);
   } catch (e) {
     log('Request failed:', e.message);

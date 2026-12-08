@@ -343,6 +343,10 @@
     setLive('preview', want && hasPreview);
     $('#live-preview-wrap').hidden = !hasPreview;
     $('#live-views').classList.toggle('single', !hasPreview);
+    // The Transition sits between the pictures while scene changes go to a Preview there is.
+    const take = o.connected && hasPreview && (S.config.scenes || {}).to !== 'program';
+    $('#live-take').hidden = !take;
+    $('#live-views').classList.toggle('with-take', take);
     $('#live-program-name').textContent = o.program || '';
     $('#live-preview-name').textContent = o.preview || '';
     const off = !o.connected ? `${o.name} is not connected` : !o.snapshots ? 'vMix runs on another PC, so its picture cannot be shown here' : hidden ? 'Picture hidden on this device' : '';
@@ -366,23 +370,49 @@
   let checkId = '';         // the clip playing in the panel's own player
   const speedNow = () => replaySpeed ?? ((S && S.replay && S.replay.speed) || 50);
   function replayWho(e) { return e.p1 || e.p2 ? `${e.p1 || '?'} vs ${e.p2 || '?'}` : 'No set picked'; }
+  // How long ago a clip was saved, for the list: "just now", "4 min ago", "1 h 12 min ago".
+  function ago(iso) {
+    const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''} ago`;
+  }
+  // The set a clip belongs to, for the headings: its start.gg set, else its two names.
+  const clipGroup = (e) => e.setId || `${e.p1 || ''}|${e.p2 || ''}`;
+  function setHeading(e) {
+    const who = e.p1 || e.p2 ? replayWho(e) : 'No set picked';
+    return `<li class="set-head">${e.set ? `<b>Set ${esc(e.set)}</b>` : ''}${esc(who)}${e.round ? `<span>, ${esc(e.round)}</span>` : ''}</li>`;
+  }
+  // Where a clip stands in the run playing now: on air (or cued), next, later in the run, or already played.
+  function runBadge(e, r) {
+    const pl = r.playlist;
+    if (!pl || !Array.isArray(pl.ids)) return { cls: '', badge: '' };
+    const i = pl.ids.indexOf(e.id);
+    if (i < 0) return { cls: '', badge: '' };
+    if (r.playing && r.playing.id === e.id) return { cls: '', badge: `<span class="run-badge on-air">${r.playing.onAir ? 'On air' : 'Cued'}</span>` };
+    if (i < pl.index) return { cls: 'played', badge: '<span class="run-badge done">Played</span>' };
+    if (i === pl.index + 1) return { cls: '', badge: '<span class="run-badge next">Next</span>' };
+    if (i > pl.index) return { cls: '', badge: `<span class="run-badge later">${pl.kind === 'queue' ? `Queue ${i + 1}` : 'Then'}</span>` };
+    return { cls: '', badge: '' };
+  }
   function replayItem(e, r) {
     const d = new Date(e.ts);
     const when = `${fmtClock(e.ts)}:${pad(d.getSeconds())}`;
     // No length here: a clip starts on a keyframe, so it can run a few seconds off the setting.
-    const meta = [e.set ? `Set ${e.set}` : '', e.round].filter(Boolean).join(', ');
     const note = e.status === 'saving' ? 'saving…' : e.status === 'error' ? e.error : e.exporting ? 'exporting from vMix…' : e.error || '';
     const canCheck = e.status === 'saved' && !e.vmixOnly && !!e.filename;
     const canAir = r.sw === 'obs' ? e.status === 'saved' : !!e.vmixLast;
     const airTitle = canAir ? `Play on stream at the chosen speed (${r.sw === 'obs' ? 'to Preview or Program, as the scene buttons do' : 'vMix plays its newest event to the output'})` : r.sw === 'obs' ? 'Not ready yet' : 'Play older events from the Replay input in vMix';
     const queued = (r.queue || []).includes(e.id);
     const canQueue = r.sw === 'obs' && e.status === 'saved';
-    const cls = [r.playing && r.playing.id === e.id ? 'playing' : '', checkId === e.id ? 'checking' : ''].filter(Boolean).join(' ');
-    // A named clip shows its name, with the players underneath; tap the name to rename it.
-    const detail = [e.title ? replayWho(e) : '', when, meta].filter(Boolean).join(', ');
+    const run = runBadge(e, r);
+    const cls = [r.playing && r.playing.id === e.id ? 'playing' : '', checkId === e.id ? 'checking' : '', run.cls].filter(Boolean).join(' ');
+    // The set's heading carries the players and round, so a row shows the clip's number (as in its file name,
+    // "C Replay 2"), its name if it has one, and when it was saved; tap the name to rename it.
+    const detail = [when, ago(e.ts)].join(', ');
     return `<li class="${cls}">
-      <button type="button" class="star${e.star ? ' on' : ''}" data-replay-star="${esc(e.id)}" title="${e.star ? 'Unstar' : 'Star this clip'}">${e.star ? '★' : '☆'}</button>
-      <div class="info"><button type="button" class="clip-name" data-replay-title="${esc(e.id)}" title="Name this clip (renames the file; it is not shown on air)">${esc(e.title || replayWho(e))} <span class="pen">✎</span></button><span class="muted">${esc(detail)}</span>${note || e.renameNote ? `<span class="${e.status === 'error' ? 'err' : 'muted'}">${esc(note || e.renameNote)}</span>` : ''}</div>
+      <div class="clip-lead"><span class="clip-no" title="Replay ${esc(String(e.n || ''))} of this set, as in the file name">#${esc(String(e.n || '?'))}</span><button type="button" class="star${e.star ? ' on' : ''}" data-replay-star="${esc(e.id)}" title="${e.star ? 'Unstar' : 'Star this clip'}">${e.star ? '★' : '☆'}</button></div>
+      <div class="info"><span><button type="button" class="clip-name" data-replay-title="${esc(e.id)}" title="Name this clip (renames the file; it is not shown on air)">${esc(e.title || `Replay ${e.n || ''}`.trim())} <span class="pen">✎</span></button>${run.badge}</span><span class="muted">${esc(detail)}</span>${note || e.renameNote ? `<span class="${e.status === 'error' ? 'err' : 'muted'}">${esc(note || e.renameNote)}</span>` : ''}</div>
       <div class="acts">
         ${canCheck ? `<button type="button" class="small" data-replay-check="${esc(e.id)}" title="Play it here at the chosen speed, off air">▶</button>` : ''}
         ${canQueue ? `<button type="button" class="small${queued ? ' on' : ''}" data-replay-queue="${esc(e.id)}" title="${queued ? 'In the on-air queue: tap to take it out' : 'Add to the on-air queue'}">${queued ? '✓' : '+'}</button>` : ''}
@@ -398,7 +428,7 @@
     $('#replay-queue-count').textContent = items.length ? `${items.length} clip${items.length === 1 ? '' : 's'}` : '';
     const pl = r.playlist && r.playlist.kind === 'queue' ? r.playlist : null;
     $('#replay-queue-list').innerHTML = items.map((e, i) => `<li class="${pl && pl.index === i ? 'playing' : ''}">
-      <span class="q-name">${esc(e.title || replayWho(e))}</span>
+      <span class="q-name">#${esc(String(e.n || '?'))} ${esc(e.title || replayWho(e))}</span>
       <button type="button" class="small" data-queue-up="${esc(e.id)}"${i === 0 ? ' disabled' : ''} title="Earlier">↑</button>
       <button type="button" class="small" data-queue-down="${esc(e.id)}"${i === items.length - 1 ? ' disabled' : ''} title="Later">↓</button>
       <button type="button" class="small" data-queue-remove="${esc(e.id)}" title="Take it out of the queue">✕</button>
@@ -444,15 +474,29 @@
     const back = $('#btn-replay-back');
     back.hidden = !(r.sw === 'obs' && r.returnTo && S.sw.program === r.scene.name);
     back.textContent = `Back to ${r.returnTo || 'live'}`;
-    const key = JSON.stringify([r.events.map((e) => [e.id, e.status, e.star, e.filename, e.error, e.exporting, e.vmixLast, e.p1, e.p2, e.title, e.renameNote]), r.playing && r.playing.id, checkId, r.sw, r.queue, r.playlist]);
+    // Redrawn when a clip or the run changes, and twice a minute so "4 min ago" stays true.
+    const key = JSON.stringify([r.events.map((e) => [e.id, e.status, e.star, e.filename, e.error, e.exporting, e.vmixLast, e.p1, e.p2, e.title, e.renameNote]), r.playing && r.playing.id, r.playing && r.playing.onAir, checkId, r.sw, r.queue, r.playlist, Math.floor(Date.now() / 30000)]);
     if (key !== replayKey) {
       renderQueue(r);
       replayKey = key;
-      $('#replay-list').innerHTML = r.events.length
-        ? r.events.map((e) => replayItem(e, r)).join('')
+      const list = $('#replay-list');
+      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      const newest = (r.events[0] && r.events[0].id) || '';
+      // Oldest at the top, newest at the bottom, with a heading where the set changes.
+      const rows = [];
+      let group = null;
+      for (const e of [...r.events].reverse()) {
+        if (clipGroup(e) !== group) { group = clipGroup(e); rows.push(setHeading(e)); }
+        rows.push(replayItem(e, r));
+      }
+      list.innerHTML = r.events.length ? rows.join('')
         : `<li class="empty muted">No replays yet. ${ready ? 'Press REPLAY after a big moment.' : ''}</li>`;
+      // A new clip, or a list already at its end, scrolls to the newest.
+      if (atBottom || newest !== list.dataset.newest) list.scrollTop = list.scrollHeight;
+      list.dataset.newest = newest;
     }
   }
+  setInterval(() => { if (S && modeNow() === 'broadcast') renderReplay(); }, 30000);
   async function saveReplay() {
     try {
       const r = await api('POST', '/api/replay/save');
@@ -624,7 +668,6 @@
     $('#scene-buttons').innerHTML = S.sw.connected
       ? (preview ? '<span class="muted" style="align-self:center">To Preview:</span>' : '')
         + list.map(([label, name]) => `<button class="small${state(name)}" type="button" data-scene="${esc(name)}" title="${preview ? 'Load' : 'Cut'} &quot;${esc(name)}&quot; ${preview ? `into ${esc(S.sw.name)}'s Preview` : `to ${esc(S.sw.name)}'s Program`}${where(name)}">${esc(label)}</button>`).join('')
-        + (preview ? '<button class="small primary" type="button" data-transition title="Take Preview live with the current transition">Transition ▶</button>' : '')
         + (addScreens ? `<button class="linkish" type="button" data-add-screens style="align-self:center">Add Starting Soon, BRB, End and Casters to ${esc(S.sw.name)}…</button>` : '')
       : '';
   }
@@ -648,16 +691,35 @@
       setTimeout(() => $('#btn-scenes-add').scrollIntoView({ block: 'center' }), 60);
       return;
     }
-    if (ev.target.closest('[data-transition]')) {
-      if (S.rec && S.rec.active && !confirm('A set is recording. Taking Preview live puts it in the VOD. Transition anyway?')) return;
-      try { await api('POST', '/api/scenes/transition'); } catch (e) { toast(e.message, { error: true }); }
-      return;
-    }
     const b = ev.target.closest('[data-scene]');
     if (!b) return;
     const program = (S.config.scenes || {}).to === 'program';
     if (program && S.rec && S.rec.active && !/gameplay/i.test(b.textContent) && !confirm(`A set is recording. Cutting to "${b.dataset.scene}" puts it in the VOD. Cut anyway?`)) return;
     try { await api('POST', '/api/scenes/switch', { scene: b.dataset.scene }); } catch (e) { toast(e.message, { error: true }); }
+  });
+  // ---------- Transition: the big button between the pictures, and T on the keyboard ----------
+  // Rests for the length of a stinger after each press, so a double press or a held key sends one transition.
+  let takeBusy = false;
+  async function takeLive(fromKey) {
+    const btn = $('#btn-take');
+    if (takeBusy || $('#live-take').hidden) return;
+    if (S.rec && S.rec.active && !confirm('A set is recording. Taking Preview live puts it in the VOD. Transition anyway?')) return;
+    takeBusy = true;
+    btn.disabled = true;
+    if (fromKey) btn.classList.add('flash');
+    try { await api('POST', '/api/scenes/transition'); } catch (e) { toast(e.message, { error: true }); }
+    setTimeout(() => { takeBusy = false; btn.disabled = false; btn.classList.remove('flash'); }, 1300);
+  }
+  $('#btn-take').addEventListener('click', () => takeLive(false));
+  document.addEventListener('keydown', (ev) => {
+    if ((ev.key !== 't' && ev.key !== 'T') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+    // Never while typing, or with a window (Settings, the character picker, How to) open over the dashboard.
+    const t = ev.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if ([...document.querySelectorAll('.modal')].some((m) => !m.hidden)) return;
+    if (modeNow() !== 'broadcast' || $('#live-take').hidden) return;
+    ev.preventDefault();
+    takeLive(true);
   });
   // ---------- branding (picked in Settings; /theme.js applies it before the first paint) ----------
   const TEC_MARK = $('#brand-mark').innerHTML;
@@ -1317,6 +1379,7 @@
     set('branding.motion', !(c.branding && c.branding.motion === false));
     renderPhotoStatus();
     renderTeamLogos();
+    renderDeck();
     const crewCfg = c.crews || {};
     set('crews.enabled', !!crewCfg.enabled);
     set('crews.stocks', crewCfg.stocks || 12);
@@ -1486,6 +1549,26 @@
       renderLogoStatus();
       toast('Logo saved.');
     } catch (e) { toast(e.message, { error: true }); }
+  });
+  // ---------- Stream Deck (Settings, Stream Deck) ----------
+  function showDeck(info) {
+    $('#deck-links').innerHTML = (info.actions || []).map((a) => `<div class="deck-row"><span>${esc(a.label)}</span><input type="text" readonly value="${esc(a.url)}" aria-label="${esc(a.label)} link"><button type="button" class="small" data-copy="${esc(a.url)}">Copy</button></div>`).join('');
+  }
+  async function renderDeck() {
+    try { showDeck(await api('GET', '/api/deck')); } catch (e) { $('#deck-status').textContent = e.message; }
+  }
+  $('#deck-links').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-copy]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1200); } catch {
+      const input = b.previousElementSibling;
+      input.select();
+      $('#deck-status').textContent = 'Press Ctrl+C to copy the selected link.';
+    }
+  });
+  $('#btn-deck-key').addEventListener('click', async () => {
+    if (!confirm('Make a new key? Stream Deck keys set up with the old links stop working until they get the new links.')) return;
+    try { showDeck(await api('POST', '/api/deck/new-key')); $('#deck-status').textContent = 'New key made: copy the links again.'; } catch (e) { toast(e.message, { error: true }); }
   });
   // ---------- team logos (Settings, Team logos) ----------
   // One row per logo: the picture, its name (aliases after commas, saved when the box loses focus) and Remove.
