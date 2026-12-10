@@ -2088,6 +2088,14 @@ function serveStatic(res, pathname, url) {
       res.end(data);
     });
   }
+  if (pathname === '/stingers/host.webm') {
+    if (!fs.existsSync(HOST_STINGER)) return sendJson(res, 404, { error: 'No Host event stinger saved' });
+    return fs.readFile(HOST_STINGER, (err, data) => {
+      if (err) return sendJson(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': MIME['.webm'], 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+  }
   if (pathname === '/branding/logo') {
     const file = logoFile(themeParam(url));
     if (!file) return sendJson(res, 404, { error: 'No logo saved for this theme' });
@@ -2449,14 +2457,33 @@ const CASTER_LAYOUT = {
 const STINGER_DIR = path.join(ROOT, 'public', 'stingers');
 const STINGER_KIND = 'obs_stinger_transition';
 const STINGER_POINT_MS = 600;
-const stingerTheme = (id = themeId()) => (fs.existsSync(path.join(STINGER_DIR, `${id}.webm`)) ? id : 'tec');
-const stingerPath = (id = themeId()) => path.join(STINGER_DIR, `${stingerTheme(id)}.webm`);
+// A Host event's stinger carries the host's artwork, so it is the station's own file (Settings, Host stinger),
+// kept in data/branding with the host logo and never shipped in public/.
+const HOST_STINGER = path.join(BRANDING_DIR, 'host-stinger.webm');
+const stingerTheme = (id = themeId()) => (id === 'host' ? (fs.existsSync(HOST_STINGER) ? 'host' : 'tec')
+  : fs.existsSync(path.join(STINGER_DIR, `${id}.webm`)) ? id : 'tec');
+const stingerPath = (id = themeId()) => (stingerTheme(id) === 'host' ? HOST_STINGER : path.join(STINGER_DIR, `${stingerTheme(id)}.webm`));
+function saveHostStinger(buffer, contentType) {
+  if (!/^video\/webm\b/i.test(String(contentType || ''))) throw new Error('Use a .webm video (VP9 with a transparent background)');
+  if (!buffer || buffer.length < 1000) throw new Error('That video is empty');
+  fs.mkdirSync(BRANDING_DIR, { recursive: true });
+  fs.writeFileSync(HOST_STINGER, buffer);
+  log(`Branding: Host event stinger saved (${Math.round(buffer.length / 1024)} KB)`);
+  if (cfg.stinger.enabled && themeId() === 'host') syncStinger().catch(() => {});
+  broadcast();
+}
+function removeHostStinger() {
+  fs.rmSync(HOST_STINGER, { force: true });
+  if (cfg.stinger.enabled && themeId() === 'host') syncStinger().catch(() => {});
+  broadcast();
+}
 let stingerState = { state: '', name: '', error: '' };
 function stingerInfo() {
   const theme = stingerTheme();
   const st = cfg.stinger || {};
   return {
     enabled: !!st.enabled, name: st.name || '', theme, url: `/stingers/${theme}.webm`, path: stingerPath(), pointMs: STINGER_POINT_MS,
+    hostFile: fs.existsSync(HOST_STINGER),
     // ready | missing (no Stinger in OBS yet) | error | vmix | '' (not checked)
     state: switcherId() === 'vmix' ? 'vmix' : stingerState.state, active: stingerState.name || '', error: stingerState.error,
   };
@@ -3412,6 +3439,12 @@ async function handleApi(req, res, url) {
     case 'DELETE /api/branding/photo':
       removePhoto();
       return sendJson(res, 200, { ok: true, branding: brandingInfo() });
+    case 'POST /api/branding/stinger':
+      try { saveHostStinger(await readRawBody(req, 30 * 1048576), req.headers['content-type']); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+      return sendJson(res, 200, { ok: true, stinger: stingerInfo() });
+    case 'DELETE /api/branding/stinger':
+      removeHostStinger();
+      return sendJson(res, 200, { ok: true, stinger: stingerInfo() });
     case 'DELETE /api/branding/logo':
       removeLogo(themeParam(url));
       return sendJson(res, 200, { ok: true, branding: brandingInfo() });

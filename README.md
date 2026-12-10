@@ -736,7 +736,9 @@ school division of 16, double elimination), and NISD Esports is its first preset
   replace them. *A small Metroplex Major beat* adds one Major line and its license line.
 - The overlay uses the Collegiate scoreboard's shape in the host's colours, with the host logo in the middle, each
   player's school beside the name, and the format as "first to N". Casters, the REPLAY badge and the dashboard follow.
-  The stinger is TEC's until a host stinger is made.
+  The stinger is the host's own when one is saved: Settings, *Host stinger*, **Choose video…** takes a 1.2 second
+  transparent .webm (the same contract as the theme stingers, cut at 600 ms), kept in `data/branding` like the logo.
+  Without one, the TEC stinger plays.
 
 **Event bracket** (Host event only): a 16-player double-elimination bracket kept on the station
 (`data/local-bracket.json`), for events whose bracket lives on paper rather than on start.gg. The dashboard's Event

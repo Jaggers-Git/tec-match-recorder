@@ -402,6 +402,12 @@
               <label>Footer and ink colour <input type="color" name="branding.host.ink" value="#292929"></label>
             </div>
           </div>
+          <div class="row" style="align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <span class="muted">Host stinger:</span>
+            <label class="small file-btn">Choose video…<input type="file" id="host-stinger-file" accept="video/webm,.webm" hidden></label>
+            <button type="button" class="small" id="btn-host-stinger-remove">Remove</button>
+            <span id="host-stinger-status" class="muted"></span>
+          </div>
           <label class="check" style="margin-top:6px"><input type="checkbox" name="branding.host.promo"> <span>A small Metroplex Major beat in the crawl: one line about the Major and its license line</span></label>
           <label>Crawl lines, one per line (blank = the event, the TEC credit and the Nintendo notice)
             <textarea name="branding.host.ticker" id="host-ticker" rows="4" placeholder=""></textarea>

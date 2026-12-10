@@ -1215,6 +1215,7 @@
     $('#settings-info').innerHTML = `Recordings folder (from ${esc(S.sw.name)}): <span class="mono">${esc(S.sw.recordDirectory || (isVmix() ? '(read from vMix on the first recording)' : '(connect OBS to read it)'))}</span><br>`
       + `Dashboard on this network: ${(S.lan || []).map((u) => `<span class="mono">${esc(u)}</span>`).join(' · ') || 'none'}`;
     renderStingerStatus();
+    renderHostStinger();
   }
 
   // ---------- stinger transition (Settings) ----------
@@ -1228,7 +1229,7 @@
     if (!st) return '';
     if (st.state === 'vmix') return '';
     if (!S.sw.connected) return 'Connect OBS first.';
-    if (st.state === 'ready') return `"${st.active}" plays the ${st.theme === 'tt' ? 'Tuesday Takedown' : st.theme === 'mm' ? 'Metroplex Major' : st.theme === 'col' ? 'Texas Esports Collegiate' : st.theme === 'conf' ? 'Texas Esports Conference' : 'TEC'} stinger.`;
+    if (st.state === 'ready') return `"${st.active}" plays the ${st.theme === 'tt' ? 'Tuesday Takedown' : st.theme === 'mm' ? 'Metroplex Major' : st.theme === 'col' ? 'Texas Esports Collegiate' : st.theme === 'conf' ? 'Texas Esports Conference' : st.theme === 'host' ? 'Host event' : 'TEC'} stinger.`;
     if (st.state === 'missing') return 'OBS has no Stinger transition yet: add one first (the step below).';
     if (st.state === 'error') return st.error;
     return st.enabled ? 'Checking…' : 'Not set up.';
@@ -1581,6 +1582,29 @@
       renderLogoStatus();
       toast(`Logo saved from ${r.tournament} on start.gg.`);
     } catch (e) { out.textContent = e.message; }
+  });
+  // Host event stinger: the host's own 1.2 s transparent .webm, kept on this PC (data/branding).
+  function renderHostStinger() {
+    const st = S && S.stinger;
+    $('#host-stinger-status').textContent = st && st.hostFile ? 'Saved: the Stinger transition plays it while Host event is the theme.' : 'None: the TEC stinger plays.';
+    $('#btn-host-stinger-remove').hidden = !(st && st.hostFile);
+  }
+  $('#host-stinger-file').addEventListener('change', async () => {
+    const file = $('#host-stinger-file').files[0];
+    $('#host-stinger-file').value = '';
+    if (!file) return;
+    try {
+      const res = await fetch('/api/branding/stinger', { method: 'POST', headers: { 'Content-Type': 'video/webm' }, body: file });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+      S.stinger = data.stinger;
+      renderHostStinger();
+      const v = $('#stinger-preview'); v.removeAttribute('src'); renderStingerPreview();
+      toast('Host stinger saved.');
+    } catch (e) { toast(e.message, { error: true }); }
+  });
+  $('#btn-host-stinger-remove').addEventListener('click', async () => {
+    try { const r = await api('DELETE', '/api/branding/stinger'); S.stinger = r.stinger; renderHostStinger(); toast('Host stinger removed.'); } catch (e) { toast(e.message, { error: true }); }
   });
   $('#logo-file').addEventListener('change', async () => {
     const file = $('#logo-file').files[0];
