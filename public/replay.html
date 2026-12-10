@@ -8,6 +8,7 @@
      clip already carries the stream overlay: the REPLAY tag and a bar under it that counts the replay down.
      The speed and the clip's name stay in the dashboard; the broadcast shows only that it is a replay. -->
 <style>
+  @font-face { font-family: 'Oswald'; src: url('/fonts/Oswald-Variable.ttf') format('truetype'); font-weight: 200 700; }
   @font-face { font-family: 'Tomorrow'; src: url('/fonts/Tomorrow-Bold.ttf') format('truetype'); font-weight: 700; }
   @font-face { font-family: 'Urban Constructed'; src: url('/fonts/UrbanConstructed-Regular.ttf') format('truetype'); font-weight: 100 900; }
   html, body { margin: 0; padding: 0; background: transparent; width: 1920px; height: 1080px; overflow: hidden; }
@@ -51,6 +52,12 @@
   :root[data-theme="col"] .bar > i { background: #2B6FD4; }
   :root[data-theme="conf"] .bar { background: #0d0f12; box-shadow: 0 0 0 2px rgba(255,255,255,.22); transform: none; height: 7px; border-radius: 0 3px 3px 0; }
   :root[data-theme="conf"] .bar > i { background: linear-gradient(90deg, #FF3D2E 0%, #F18C32 16%, #F4D928 32%, #A8D62A 48%, #1FC97B 64%, #2BA8D4 84%, #2B6FD4 100%); }
+  /* Host event: a white tag with dark capitals and a white bar, which sits with any host's colours */
+  :root[data-theme="host"] body { font-family: 'Oswald', Bahnschrift, 'Segoe UI', sans-serif; }
+  :root[data-theme="host"] .tag { transform: none; background: #fff; color: #292929; box-shadow: 0 0 0 2px rgba(0,0,0,.35); letter-spacing: .14em; border-radius: 6px; font-weight: 700; }
+  :root[data-theme="host"] .tag > span { transform: none; }
+  :root[data-theme="host"] .bar { background: #292929; box-shadow: 0 0 0 2px rgba(255,255,255,.6); transform: none; height: 7px; border-radius: 3px; }
+  :root[data-theme="host"] .bar > i { background: #fff; }
 </style>
 <script src="/theme.js"></script>
 </head>

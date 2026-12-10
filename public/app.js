@@ -197,6 +197,8 @@
       }
     }
     renderRecord();
+    // Host event: the station's own bracket (localbracket.js), on the Event bracket tab.
+    if (window.LOCALBRACKET) window.LOCALBRACKET.render(S, { api, toast });
     // The log table and recent players redraw on their own event, only when the log changes.
     renderBracket(false);
     renderSettingsStatus();
@@ -771,7 +773,7 @@
     const conf = b.theme === 'conf';
     document.documentElement.dataset.theme = b.theme;
     document.documentElement.classList.toggle('smash-only', !!b.smashOnly);
-    $('#brand-mark').innerHTML = tec ? TEC_MARK : conf ? window.CONF.mark() : col ? TEC_MARK.replace(/#FF3D2E/gi, '#2B6FD4') : mm ? MM_CROWN : b.logo ? `<img src="${esc(b.logo)}" alt="">` : TT_EMBLEM;
+    $('#brand-mark').innerHTML = tec ? TEC_MARK : conf ? window.CONF.mark() : b.theme === 'host' && !b.logo ? TEC_MARK : col ? TEC_MARK.replace(/#FF3D2E/gi, '#2B6FD4') : mm ? MM_CROWN : b.logo ? `<img src="${esc(b.logo)}" alt="">` : TT_EMBLEM;
     $('#brand-org').innerHTML = window.MM.gems(org);
     document.title = tec ? 'TEC Match Recorder' : `${b.name} · Match Recorder`;
     document.querySelector('link[rel="icon"]').href = mm ? MM_ICON : col ? TEC_ICON.replace(/%23FF3D2E/gi, '%232B6FD4') : b.theme === 'tt' && b.logo ? b.logo : TEC_ICON;
@@ -1401,6 +1403,14 @@
     set('branding.conf.season', confCfg.season ?? 'Fall Mini-Season');
     set('branding.conf.venue', confCfg.venue || '');
     set('branding.conf.promo', confCfg.promo !== false);
+    const hostCfg = (c.branding && c.branding.host) || {};
+    const hostNow = (S.branding && S.branding.host) || {};
+    for (const k of ['name', 'sub', 'title', 'venue', 'game']) set(`branding.host.${k}`, hostCfg[k] ?? '');
+    set('branding.host.color', (hostNow.color || '#003C57').toLowerCase());
+    set('branding.host.ink', (hostNow.ink || '#292929').toLowerCase());
+    set('branding.host.promo', hostNow.promo !== false);
+    set('branding.host.ticker', hostCfg.ticker || '');
+    $('#host-ticker').placeholder = (hostNow.defaults || []).join('\n');
     set('branding.motion', !(c.branding && c.branding.motion === false));
     renderPhotoStatus();
     renderTeamLogos();
@@ -1532,8 +1542,9 @@
     if (url && img.getAttribute('src') !== url) img.src = url;
     const sg = S.startgg || {};
     // Collegiate and Conference: the host school's or venue's logo, beside the lockup on the screens.
-    const host = formTheme() === 'col' || formTheme() === 'conf';
+    const host = formTheme() === 'col' || formTheme() === 'conf' || formTheme() === 'host';
     $('#logo-status').textContent = url ? 'Logo saved on this PC.'
+      : formTheme() === 'host' ? 'No host logo yet: the screens show the host name in its place. Choose the white version of the logo.'
       : host ? `No host logo: the screens show the ${formTheme() === 'conf' ? 'Conference' : 'Collegiate'} lockup alone.`
       : `No logo yet, so a plain TT badge stands in. ${sg.configured ? 'Use the start.gg tournament logo, or choose an image.' : 'Choose an image, or add the start.gg event and token above, save, and use the start.gg logo.'}`;
   }
@@ -1543,6 +1554,15 @@
     $('#mm-ticker').placeholder = (d[$('#mm-mode').value] || []).join('\n');
   }
   $('#mm-mode').addEventListener('change', setTickerPlaceholder);
+  // Host event presets: fill the host's fields in the form (Save keeps them).
+  $('#btn-host-nisd').addEventListener('click', () => {
+    const p = ((S && S.branding && S.branding.host && S.branding.host.presets) || {}).nisd;
+    if (!p) return;
+    const f = $('#settings-form');
+    for (const k of ['name', 'sub', 'title', 'venue', 'game']) f.elements[`branding.host.${k}`].value = p[k] || '';
+    f.elements['branding.host.color'].value = p.color.toLowerCase();
+    f.elements['branding.host.ink'].value = p.ink.toLowerCase();
+  });
   $('#theme-select').addEventListener('change', () => {
     const f = $('#settings-form');
     f.dataset.theme = formTheme();
@@ -2128,6 +2148,7 @@
       for (const t of document.querySelectorAll('.tab[data-tab]')) t.classList.toggle('active', t === tab);
       $('#tab-bracket').hidden = tab.dataset.tab !== 'bracket';
       $('#tab-manual').hidden = tab.dataset.tab !== 'manual';
+      $('#tab-local').hidden = tab.dataset.tab !== 'local';
     });
   }
   for (const id of ['bracket-search', 'opt-hide-done', 'opt-show-tbd']) $(`#${id}`).addEventListener('input', () => renderBracket(false));

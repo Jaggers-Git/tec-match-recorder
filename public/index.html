@@ -111,6 +111,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="bracket">Bracket</button>
         <button class="tab" data-tab="manual">Manual</button>
+        <button class="tab" data-tab="local" hidden>Event bracket</button>
       </div>
       <span id="bracket-title" class="muted"></span>
     </div>
@@ -126,6 +127,26 @@
       <div id="bracket-pools" class="event-tabs" hidden></div>
       <div id="bracket-status" class="muted"></div>
       <div id="bracket-list" class="bracket-list"></div>
+    </div>
+
+    <div id="tab-local" class="tab-body" hidden>
+      <div id="lb-divs" class="tabs lb-divs"></div>
+      <details class="lb-setup">
+        <summary>Players <span id="lb-players-count" class="muted"></span></summary>
+        <p class="muted">One per line in the order the bracket sheet lists them, top of match 1 down to the bottom of match 8, as <span class="mono">Sam R. [Lincoln]</span>: the name, then the school in square brackets. A blank line is a bye.</p>
+        <textarea id="lb-players" rows="16" spellcheck="false"></textarea>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <button type="button" class="small" id="lb-save-players">Save players</button>
+          <label class="check" style="margin:0"><input type="checkbox" id="lb-reset"> Grand final reset if the Redemption winner takes the first set</label>
+          <button type="button" class="small" id="lb-clear">Clear results</button>
+        </div>
+      </details>
+      <div class="row" style="gap:12px;align-items:center;margin:8px 0">
+        <label class="small-check"><input type="checkbox" id="lb-hide-done" checked> Hide finished matches</label>
+        <b id="lb-champ"></b>
+      </div>
+      <div class="muted" style="margin-bottom:6px">Tap the winner's name to record a result. <b>Scoreboard</b> puts the match on the overlay, the screens and the recording's file name.</div>
+      <div id="lb-list" class="bracket-list lb-list"></div>
     </div>
 
     <div id="tab-manual" class="tab-body" hidden>
@@ -314,6 +335,7 @@
               <option value="mm">Metroplex Major (Feb 5-7, 2027)</option>
               <option value="col">Texas Esports Collegiate (Fall Split)</option>
               <option value="conf">Texas Esports Conference (Fall Finals)</option>
+              <option value="host">Host event (another organization's look, such as NISD Esports)</option>
             </select>
           </label>
           <label class="conf-only">Event title on the screens and the scoreboard
@@ -356,6 +378,35 @@
           </label>
           <label class="check" style="margin-top:6px"><input type="checkbox" name="branding.col.promo"> Promote the Metroplex Major: the ticker in the overlay's bottom-left corner, a strip on Starting Soon, and a card with the register QR on BRB and the end screen (each carries the Nintendo notice and license number)</label>
           <div class="muted">The screens are <span class="mono">/slate?scene=starting</span>, <span class="mono">/slate?scene=brb</span> and <span class="mono">/slate?scene=end</span> (Thanks for Watching). Scenes already in OBS switch to this look on their own; <b>Add the stream scenes</b> (Stream screens, below) adds the End scene.</div>
+        </div>
+        <div class="hostev-only">
+          <div class="row" style="align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap"><span class="muted">Fill in a preset:</span> <button type="button" class="small" id="btn-host-nisd">NISD Esports</button></div>
+          <div class="grid2">
+            <label>Host name (the organization)
+              <input name="branding.host.name" maxlength="40" placeholder="NISD Esports" autocomplete="off">
+            </label>
+            <label>Line under the name (blank for none)
+              <input name="branding.host.sub" maxlength="40" placeholder="Scholastic League" autocomplete="off">
+            </label>
+            <label>Event title on the screens and the scoreboard band
+              <input name="branding.host.title" maxlength="48" placeholder="Fall 2026 Championships" autocomplete="off">
+            </label>
+            <label>Venue line (blank for none)
+              <input name="branding.host.venue" maxlength="60" placeholder="Northside Activity Center" autocomplete="off">
+            </label>
+            <label>Games or divisions line (blank for none)
+              <input name="branding.host.game" maxlength="60" placeholder="Middle and High School Divisions" autocomplete="off">
+            </label>
+            <div class="row" style="gap:18px;align-items:flex-end">
+              <label>Host colour <input type="color" name="branding.host.color" value="#003c57"></label>
+              <label>Footer and ink colour <input type="color" name="branding.host.ink" value="#292929"></label>
+            </div>
+          </div>
+          <label class="check" style="margin-top:6px"><input type="checkbox" name="branding.host.promo"> <span>A small Metroplex Major beat in the crawl: one line about the Major and its license line</span></label>
+          <label>Crawl lines, one per line (blank = the event, the TEC credit and the Nintendo notice)
+            <textarea name="branding.host.ticker" id="host-ticker" rows="4" placeholder=""></textarea>
+          </label>
+          <div class="muted">The host's own look: a solid band in the host colour with condensed capitals, white boxes with dark rules and a footer band in the ink colour, as on NISD's printed brackets. The host logo (above) goes on every screen, the scoreboard and Casters, so use its white version as a PNG with a transparent background. Screens: <span class="mono">/slate?scene=starting</span>, <span class="mono">brb</span>, <span class="mono">end</span> and <span class="mono">bracket</span> (the local bracket, run from the Bracket panel). Type ◆ (or &lt;&gt;) for a diamond in the crawl.</div>
         </div>
         <div class="conf-only">
           <label>Line under the lockup: the season (blank for none)
@@ -758,6 +809,7 @@
 <div id="toast" class="toast" hidden></div>
 <script src="/mm.js"></script>
 <script src="/conf.js"></script>
+<script src="/localbracket.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

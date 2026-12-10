@@ -314,7 +314,13 @@
     for (const side of [1, 2]) {
       const n = $(`#col-n${side}`);
       n.style.width = px(g.nameW);
-      fit(n, demo ? `${crews ? 'Crew' : 'Player'} ${side === 1 ? 'One' : 'Two'}` : c[`p${side}`], g.nameSize);
+      if (b.theme === 'host' && !demo) {
+        // Host events print players as "Sam R. [Lincoln]": the name, then the school, smaller and lighter.
+        const p = window.HOST.split(c[`p${side}`]);
+        fit(n, p.school ? `${p.name}  ${p.school}` : p.name, g.nameSize);
+        const span = n.querySelector('span');
+        span.innerHTML = p.school ? `${escHtml(p.name)}<small class="sch">${escHtml(p.school)}</small>` : escHtml(p.name);
+      } else fit(n, demo ? `${crews ? 'Crew' : 'Player'} ${side === 1 ? 'One' : 'Two'}` : c[`p${side}`], g.nameSize);
       const s = $(`#col-s${side}`);
       s.style.display = showScores ? 'flex' : 'none';
       s.style.width = px(g.cell);
@@ -343,13 +349,21 @@
     }
     const mk = $('#col-mk');
     mk.style.width = px(g.mark);
-    const art = b.theme === 'conf' ? 'conf' : 'col';
-    if (mk.dataset.art !== art) { mk.dataset.art = art; mk.innerHTML = art === 'conf' ? window.CONF.mark() : window.COL.mark(); }
+    const hostLogo = b.theme === 'host' ? (b.logos || {}).host || '' : '';
+    const art = b.theme === 'conf' ? 'conf' : b.theme === 'host' ? `host:${hostLogo}:${(b.host || {}).name || ''}` : 'col';
+    if (mk.dataset.art !== art) {
+      mk.dataset.art = art;
+      mk.innerHTML = art === 'conf' ? window.CONF.mark() : b.theme === 'host'
+        ? (hostLogo ? `<img src="${escHtml(hostLogo)}" alt="">` : `<span class="hn">${escHtml(((b.host || {}).name || 'Host').split(/\s+/)[0])}</span>`)
+        : window.COL.mark();
+    }
     const bestOf = Number(c.bestOf) || 1;
-    const col = (art === 'conf' ? b.conf : b.col) || {};
+    const col = (b.theme === 'conf' ? b.conf : b.theme === 'host' ? b.host : b.col) || {};
+    // Host events read the format as "first to N", the same across games.
+    const format = bestOf > 1 ? (b.theme === 'host' ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : '';
     const parts = demo
       ? [col.title || 'Fall Split', 'Overlay ready', crews ? 'Crew battle' : '']
-      : [col.title || '', centerText(), crews ? 'Crew battle' : '', bestOf > 1 ? `Best of ${bestOf}` : ''];
+      : [col.title || '', centerText(), crews ? 'Crew battle' : '', format];
     const band = $('#col-band');
     const text = parts.filter(Boolean);
     band.style.display = text.length ? 'block' : 'none';
@@ -403,7 +417,7 @@
     t.style.fontSize = tk ? px(tk.size || 16) : '';
     t.style.letterSpacing = tk ? '.05em' : '';
     t.style.lineHeight = tk ? '1.3' : '';
-    if (!mmTicker) mmTicker = window.MM.ticker($('#mm-ticker'), () => window.MM.lines(S), 7000, tickerHtml);
+    if (!mmTicker) mmTicker = window.MM.ticker($('#mm-ticker'), () => (S.branding.theme === 'host' ? window.HOST.lines(S, { scene: 'gameplay' }).filter((l) => !/^(up next|on now)\b/i.test(l)) : window.MM.lines(S)), 7000, tickerHtml);
     else mmTicker.refresh();
   }
   // The player cam's frame, drawn around the window the server places the camera in (S.playerCam: on for
@@ -479,7 +493,7 @@
     const l1 = sr.done && sr.winner ? `${escHtml(names[sr.winner - 1])} wins`
       : demo ? 'Overlay ready' : `Map ${mapNo}${live.map ? `<em>${escHtml(live.map)}</em>` : ''}`;
     const b = S.branding || {};
-    const title = (b.theme === 'conf' && b.conf && b.conf.title) || (b.theme === 'col' && b.col && b.col.title) || S.eventDisplayName || '';
+    const title = (b.theme === 'conf' && b.conf && b.conf.title) || (b.theme === 'col' && b.col && b.col.title) || (b.theme === 'host' && b.host && b.host.title) || S.eventDisplayName || '';
     const l2 = [title, c.round, firstTo > 1 ? `first to ${firstTo}` : ''].filter(Boolean).map(escHtml).join(', ');
     const l1el = head.querySelector('.tm-l1');
     const l2el = head.querySelector('.tm-l2');
@@ -522,13 +536,17 @@
     const useMM = mm && G.type !== 'notched';
     // Texas Esports Collegiate: its scoreboard for Ultimate, Collegiate Blue on the notched shape.
     const conf = !!(S.branding && S.branding.theme === 'conf');
-    const col = conf || !!(S.branding && S.branding.theme === 'col');
+    // Host event: the Collegiate scoreboard's shape in the host's colours, with its logo in the middle.
+    const host = !!(S.branding && S.branding.theme === 'host');
+    if (host) window.HOST.apply(S);
+    const col = conf || host || !!(S.branding && S.branding.theme === 'col');
     const useCOL = col && G.type !== 'notched';
     const team = G.type === 'team';
     document.body.classList.toggle('tt-colors', tt);
     document.body.classList.toggle('mm-colors', mm);
     document.body.classList.toggle('col-colors', col);
     document.body.classList.toggle('conf-colors', conf);
+    document.body.classList.toggle('host-colors', host);
     $('#team').hidden = !team;
     $('#tt').hidden = !useTT || team;
     $('#mm').hidden = !useMM || team;
@@ -542,11 +560,13 @@
     // In the Collegiate theme the bottom-left corner carries the Metroplex Major ticker (when its promo
     // is on) and the bottom-right the Collegiate lockup instead of the crown.
     const cornersOk = G.corners !== false && !doubles && (S.branding.mm || {}).corners !== false;
-    renderMMCorners(cornersOk && (mm || (col && ((conf ? S.branding.conf : S.branding.col) || {}).promo !== false)));
+    // Host events always carry their crawl lines there (the event, the TEC credit, the Nintendo notice).
+    renderMMCorners(cornersOk && (mm || host || (col && ((conf ? S.branding.conf : S.branding.col) || {}).promo !== false)));
     const lockup = $('#col-lockup');
-    lockup.hidden = !(col && cornersOk);
-    const lockArt = conf ? 'conf' : 'col';
-    if (!lockup.hidden && lockup.dataset.art !== lockArt) { lockup.dataset.art = lockArt; lockup.innerHTML = conf ? window.CONF.lockup() : window.COL.lockup(); }
+    const hostLogo = host ? (S.branding.logos || {}).host || '' : '';
+    lockup.hidden = !(col && cornersOk) || (host && !hostLogo);
+    const lockArt = conf ? 'conf' : host ? `host:${hostLogo}` : 'col';
+    if (!lockup.hidden && lockup.dataset.art !== lockArt) { lockup.dataset.art = lockArt; lockup.innerHTML = conf ? window.CONF.lockup() : host ? `<img src="${escHtml(hostLogo)}" alt="">` : window.COL.lockup(); }
     if (team) { renderTeam(ov, demoActive()); return; }
     if (useTT) { renderTT(ov, demoActive()); return; }
     if (useMM) { renderMM(ov, demoActive()); return; }

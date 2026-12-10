@@ -719,6 +719,42 @@ The fourth is **Texas Esports Conference**, TEC's scholastic league, built for t
   corners. Use the logo's version for dark backgrounds as a PNG with a transparent background. It is kept on that PC
   only (`data/branding/conf-logo.png` or `col-logo.png`), never in the app's files; **Remove logo** takes it off.
 
+The fifth is **Host event**, for another organization's event that TEC broadcasts, in that host's look rather than
+a TEC brand. It was built for Northside ISD's Fall 2026 Championships (Smash Ultimate, a middle school and a high
+school division of 16, double elimination), and NISD Esports is its first preset:
+
+- Settings, Look and games: the host's name, the line under it, the event title, a venue line, a games or divisions
+  line, the host colour and the footer (ink) colour. **NISD Esports** under *Fill in a preset* fills them all in
+  (navy `#003C57` and `#292929`, sampled from NISD's printed brackets). The host logo goes in with **Choose image…**:
+  use its white version, as a PNG with a transparent background. It stays on the PC like every event logo.
+- The screens (`/slate?scene=starting`, `brb`, `end`) follow the host's printed material: the host colour with
+  condensed Oswald capitals, the logo large on the left, the event title in a white box with a dark rule, the set up
+  next as a white player card (name, then school, as the sheet prints them), and a footer crawl in the ink colour.
+  The end screen names each division's champion once the bracket has one. Starting Soon and the end screen carry
+  Nintendo's line for a community tournament, and every screen a small "Broadcast by Texas Esports Collective".
+- The crawl's lines default to the event, the TEC credit and the Nintendo notice; type your own in Settings to
+  replace them. *A small Metroplex Major beat* adds one Major line and its license line.
+- The overlay uses the Collegiate scoreboard's shape in the host's colours, with the host logo in the middle, each
+  player's school beside the name, and the format as "first to N". Casters, the REPLAY badge and the dashboard follow.
+  The stinger is TEC's until a host stinger is made.
+
+**Event bracket** (Host event only): a 16-player double-elimination bracket kept on the station
+(`data/local-bracket.json`), for events whose bracket lives on paper rather than on start.gg. The dashboard's Event
+bracket tab holds it:
+
+- Players, once per division: one per line in the sheet's order (top of match 1 down to the bottom of match 8),
+  as `Sam R. [Lincoln]`. A blank line is a bye. Changing the players clears that division's results.
+- Tap the winner's name as each result comes in; **Undo** takes one back, and the results that depended on it drop
+  away by themselves. **Scoreboard** puts a match on the overlay and the screens, and its round
+  ("Middle School Redemption Final") and players ("Sam R. (Lincoln)") into the recording's title.
+- The match numbers follow NISD's sheet: 1-8, 13-16, 23-24 and 28 on the main bracket; 9-12, 17-22, 25-27 and 29 on
+  the Redemption bracket; then the grand final, and a reset when *Grand final reset* is ticked and the Redemption
+  winner takes the first set.
+- `/slate?scene=bracket` draws the whole bracket for one division in the host's look: the main bracket on top, the
+  Redemption bracket under its band, the grand final and champion on the right, winners filled in the host colour,
+  the match on the station ringed and tagged. It shows the division picked with *Show on the Bracket screen*, or
+  `&div=hs` for a fixed one. **Add the stream scenes** adds an "MM Bracket" scene in this theme.
+
 ### Crew battles
 
 Settings, **Crew battles**, for events where every set is a crew battle (the Fall Split: 4 v 4, 3 stocks each,

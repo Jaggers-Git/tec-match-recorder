@@ -7,6 +7,7 @@
   @font-face { font-family: 'Tomorrow'; src: url('/fonts/Tomorrow-Bold.ttf') format('truetype'); font-weight: 700; }
   @font-face { font-family: 'Silkscreen'; src: url('/fonts/Silkscreen-Bold.ttf') format('truetype'); font-weight: 700; }
   @font-face { font-family: 'Urban Constructed'; src: url('/fonts/UrbanConstructed-Regular.ttf') format('truetype'); font-weight: 100 900; }
+  @font-face { font-family: 'Oswald'; src: url('/fonts/Oswald-Variable.ttf') format('truetype'); font-weight: 200 700; }
   html, body { margin: 0; padding: 0; background: transparent; width: 1920px; height: 1080px; overflow: hidden; }
   body { position: relative; font-family: 'Urban Constructed', 'Tomorrow', Bahnschrift, 'Segoe UI', sans-serif; }
   [hidden] { display: none !important; }
@@ -123,6 +124,32 @@
   #col-lockup svg { height: 48px; width: auto; display: block; }
   /* Texas Esports Conference, from TEC's Conference graphics: near-black plates, gold score cells and pips,
      the seven-stop Unity gradient along the top, gold band text and italic names like the lockup's wordmark. */
+  /* Host event: the host's colour on the plates and the band, white score cells, the host logo in the middle
+     (host.js puts --host, --host-deep and --host-ink on the page from Settings). */
+  .host-colors .piece .edge { background: #fff; }
+  .host-colors .piece .face, .host-colors .piece.bridge .face, .host-colors .seg.center { background: var(--host, #003C57); }
+  .host-colors .seg.badge { background: #fff; color: var(--host-ink, #292929); }
+  body.host-colors, .host-colors .text, .host-colors #col, .host-colors #mm-corners { font-family: 'Oswald', Bahnschrift, 'Segoe UI', sans-serif; }
+  .host-colors .pips .pip { background: var(--host, #003C57); border-color: #fff; }
+  .host-colors .pips .pip.on { background: #fff; }
+  .host-colors #col-board { background: rgba(255,255,255,.9); border-radius: 8px; }
+  .host-colors #col-board::before { background: #fff; height: 0; }
+  .host-colors #col .nm, .host-colors #col .mk { background: var(--host, #003C57); }
+  .host-colors #col .nm { font-weight: 600; letter-spacing: .03em; }
+  .host-colors #col .nm small.sch { font-size: .62em; font-weight: 400; letter-spacing: .08em; opacity: .78; margin-left: .55em; }
+  .host-colors #col .pt { background: #fff; color: var(--host-ink, #292929); font-weight: 700; }
+  .host-colors #col .mk img { height: 86%; width: auto; display: block; }
+  .host-colors #col .mk .hn { font-weight: 700; font-size: 20px; color: #fff; }
+  .host-colors #col-band { color: #fff; background: var(--host-ink, #292929); border-color: rgba(255,255,255,.7); font-weight: 500; letter-spacing: .14em; }
+  .host-colors #col-band svg.gem { color: #fff; opacity: .7; }
+  .host-colors .col-pips .pip { background: var(--host, #003C57); border-color: #fff; }
+  .host-colors .col-pips .pip.on { background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.7); }
+  .host-colors #col-lockup img { height: 76px; width: auto; display: block; }
+  .host-colors #mm-lockup { display: none; }
+  .host-colors #mm-ticker { font-weight: 500; letter-spacing: .08em; font-size: 21px; }
+  .host-colors #mm-ticker::before { background: #fff; }
+  .host-colors #mm-ticker svg.gem { color: #fff; opacity: .7; }
+  .host-colors #pcam { border-color: #fff; }
   .conf-colors .piece .edge { background: #F0B40D; }
   .conf-colors .piece .face, .conf-colors .piece.bridge .face, .conf-colors .seg.center { background: #0E0E0E; }
   .conf-colors .seg.badge { background: #F0B40D; color: #0E0E0E; }
@@ -284,6 +311,7 @@
 <script src="/mm.js"></script>
 <script src="/col.js"></script>
 <script src="/conf.js"></script>
+<script src="/host.js"></script>
 <script src="/overlay.js"></script>
 </body>
 </html>

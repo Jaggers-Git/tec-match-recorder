@@ -431,8 +431,10 @@ textarea:focus { outline: none; border-color: var(--accent); }
 #settings-form:not([data-theme="mm"]) .mm-only { display: none; }
 #settings-form:not([data-theme="col"]) .col-only { display: none; }
 #settings-form:not([data-theme="conf"]) .conf-only { display: none; }
-#settings-form:not([data-theme="tt"]):not([data-theme="col"]):not([data-theme="conf"]) .logo-only { display: none; }
-#settings-form:not([data-theme="col"]):not([data-theme="conf"]) .host-only { display: none; }
+#settings-form:not([data-theme="tt"]):not([data-theme="col"]):not([data-theme="conf"]):not([data-theme="host"]) .logo-only { display: none; }
+#settings-form:not([data-theme="host"]) .hostev-only { display: none; }
+#settings-form:not([data-theme="host"]) .host-logo-only { display: none; }
+#settings-form:not([data-theme="col"]):not([data-theme="conf"]):not([data-theme="host"]) .host-only { display: none; }
 html.smash-only .multi-game { display: none !important; }
 /* OBS or vMix: Settings rows follow the form's (unsaved) choice, the how-to guide the saved one */
 #settings-form:not([data-sw="vmix"]) .sw-vmix, #settings-form[data-sw="vmix"] .sw-obs { display: none; }
@@ -628,3 +630,48 @@ label.small.file-btn:hover { border-color: var(--brand); }
 :root[data-theme="conf"] h3, :root[data-theme="conf"] legend { color: #e9ecf1; }
 :root[data-theme="conf"] .round-head { color: #c8ccd4; }
 :root[data-theme="conf"] .pip.on { background: var(--unity); border-color: #fff; }
+
+/* ---------- Host event (another organization's look; NISD Esports first) ----------
+   The dashboard takes a dark version of the host's navy, with white controls; the record state stays red.
+   The host colour itself is a setting, so the dashboard keeps to a neutral navy that suits most hosts. */
+:root[data-theme="host"] {
+  --bg: #0b1720;
+  --panel: #10212c;
+  --panel2: #152a37;
+  --border: #23394a;
+  --text: #f3f6f8;
+  --muted: #9db0bd;
+  --brand: #ffffff;
+  --accent: #ffffff;
+  --brand-fill: #ffffff;
+  --on-brand: #0b1720;
+  --brand-soft: #1a3242;
+  --brand-edge: #36536a;
+  --tag-text: #f3f6f8;
+  --link: #9fd3f0;
+  --focus-ring: rgba(255, 255, 255, .2);
+  --selected-bg: #183243;
+  --display: 'Oswald', Bahnschrift, 'Segoe UI', sans-serif;
+}
+:root[data-theme="host"] .topbar { background: #003C57; }
+
+/* Event bracket tab (Host event theme): the station's own double-elimination bracket */
+.lb-divs { margin-bottom: 8px; flex-wrap: wrap; }
+.lb-setup { margin: 4px 0 6px; }
+.lb-setup summary { cursor: pointer; font-family: var(--display); letter-spacing: .04em; }
+.lb-setup textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.lb-row { display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 20px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.lb-row.now { background: var(--selected-bg); border-radius: 8px; outline: 1px solid var(--brand-edge); }
+.lb-row.wait { opacity: .6; }
+.lb-n { font-family: var(--display); font-weight: 700; text-align: right; color: var(--muted); }
+.lb-rd { font-size: 12px; color: var(--muted); line-height: 1.2; }
+.lb-row > i { font-style: normal; color: var(--muted); font-size: 12px; text-align: center; }
+.lb-p { text-align: left; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.lb-p small { color: var(--muted); font-size: 11px; }
+button.lb-p:hover:not(:disabled) { border-color: var(--brand); }
+.lb-p.win { background: var(--brand-fill); color: var(--on-brand); border-color: var(--brand-fill); font-weight: 700; }
+.lb-p.win small { color: inherit; opacity: .75; }
+.lb-p.lose { opacity: .5; text-decoration: line-through; }
+.lb-p.wait { color: var(--muted); font-size: 12px; background: transparent; border-style: dashed; }
+.lb-act { display: flex; gap: 4px; }
+:root[data-theme="host"] .brand .org svg.gem { display: inline-block; width: .55em; height: .55em; vertical-align: middle; margin: 0 .45em; transform: translateY(-.05em); }

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TEC Match Recorder: Host event screens</title>
+<!-- Full-screen 1920x1080 screens for the Host event theme (another organization's event in its own look; NISD
+     Esports first), served at /slate while the station is in that theme: ?scene=starting (Starting Soon),
+     ?scene=brb (Be Right Back), ?scene=end (Thanks for Watching) and ?scene=bracket (the local bracket, run from
+     the dashboard's Bracket panel; ?div=hs picks a division, else the one featured there). ?title= replaces the
+     headline. The look follows the host's printed brackets: a solid band in the host colour with condensed
+     capitals, white boxes with dark rounded rules, a footer band in the ink colour. -->
+<style>
+  @font-face { font-family: 'Oswald'; src: url('/fonts/Oswald-Variable.ttf') format('truetype'); font-weight: 200 700; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  :root { --host: #003C57; --host-deep: rgb(0,33,48); --host-lift: rgb(41,91,114); --host-rgb: 0,60,87; --host-ink: #292929; }
+  /* OBS gives every Browser Source "body { background-color: rgba(0,0,0,0) }", so the colour lives on html too. */
+  html { background: var(--host); }
+  body { background: var(--host); color: #fff; font-family: 'Oswald', Bahnschrift, 'Segoe UI', sans-serif; position: relative; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  svg.gem { display: inline-block; width: .42em; height: .42em; vertical-align: middle; transform: translateY(-.05em); margin: 0 .55em; color: currentColor; opacity: .7; }
+  .bg { position: absolute; inset: 0; background:
+    radial-gradient(70% 80% at 28% 42%, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, var(--host) 0%, var(--host-deep) 100%); }
+  .glow { position: absolute; inset: 0; background: radial-gradient(45% 55% at 26% 46%, rgba(255,255,255,.10), rgba(255,255,255,0) 70%); transform-origin: 26% 46%; --breathe-lo: .55; --breathe-s0: 1; --breathe-s1: 1.08; animation: breathe 10s ease-in-out infinite; }
+  .stripes { position: absolute; inset: 0; background: repeating-linear-gradient(-58deg, rgba(255,255,255,.028) 0 2px, rgba(255,255,255,0) 2px 26px); }
+
+  /* ---------- Starting Soon, BRB, End ---------- */
+  .logo-col { position: absolute; left: 90px; top: 90px; bottom: 150px; width: 640px; display: flex; align-items: center; justify-content: center; }
+  .logo-col img { display: block; max-width: 600px; max-height: 620px; width: auto; height: auto; filter: drop-shadow(0 12px 30px rgba(0,0,0,.35)); }
+  .logo-col .name { font-weight: 700; font-size: 110px; line-height: .95; text-transform: uppercase; text-align: center; }
+  .main { position: absolute; left: 820px; right: 110px; top: 96px; bottom: 150px; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font-weight: 500; font-size: 30px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.78); line-height: 1.3; }
+  h1 { margin: 6px 0 0; font-weight: 700; font-size: 176px; line-height: .9; letter-spacing: .005em; text-transform: uppercase; }
+  h1.gleam { background: linear-gradient(100deg, #fff 0%, #fff 42%, rgba(255,255,255,.55) 50%, #fff 58%, #fff 100%) no-repeat; background-size: 300% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gleam 9s ease-in-out 3s infinite; }
+  @keyframes gleam { 0% { background-position: 100% 0; } 30%, 100% { background-position: 0% 0; } }
+  html.still h1.gleam { color: #fff; background: none; }
+  /* The event's title in a white box with a dark rule, as the sheet's "bracket winner" boxes. */
+  .titlebox { align-self: flex-start; margin-top: 26px; background: #fff; color: var(--host-ink); border: 4px solid var(--host-ink); border-radius: 12px; padding: 8px 28px 10px; font-weight: 700; font-size: 54px; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
+  .venue { margin-top: 20px; font-weight: 500; font-size: 28px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.82); }
+  .message { margin-top: 30px; font-weight: 500; font-size: 36px; line-height: 1.25; padding: 16px 26px; border: 2px solid rgba(255,255,255,.28); background: rgba(0,0,0,.18); border-radius: 10px; }
+  /* Up next / on now: a white box like the sheet's player boxes, with the host-colour tile on the left. */
+  .card { margin-top: 34px; display: flex; background: #fff; color: var(--host-ink); border: 4px solid var(--host-ink); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
+  .tile { position: relative; flex: none; width: 170px; background: var(--host-ink); color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; text-transform: uppercase; font-weight: 600; font-size: 28px; letter-spacing: .14em; line-height: 1.15; --sheen-every: 7s; --sheen-delay: 1.5s; --sheen-a: .35; }
+  .card .body { flex: 1; min-width: 0; padding: 16px 28px 18px; }
+  .vs { display: flex; align-items: center; gap: 26px; }
+  .pl { min-width: 0; flex: 1; }
+  .pl b { display: block; font-weight: 700; font-size: 52px; line-height: 1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl small { display: block; margin-top: 6px; font-weight: 500; font-size: 24px; letter-spacing: .12em; text-transform: uppercase; color: #6b7177; white-space: nowrap; }
+  .pl.r { text-align: right; }
+  .vs .mid { flex: none; font-weight: 600; font-size: 30px; letter-spacing: .12em; color: var(--host); text-transform: uppercase; }
+  .vs .mid b { display: block; font-size: 50px; letter-spacing: .02em; color: var(--host-ink); text-align: center; }
+  .card .round { margin-top: 10px; font-weight: 500; font-size: 22px; letter-spacing: .18em; text-transform: uppercase; color: var(--host); }
+  /* End screen: each division's champion. */
+  .champs { margin-top: 30px; display: flex; flex-direction: column; gap: 16px; }
+  .champ { display: flex; background: #fff; color: var(--host-ink); border: 4px solid var(--host-ink); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
+  .champ .tile { width: 260px; font-size: 24px; }
+  .champ .body { padding: 14px 28px 16px; }
+  .credit { position: absolute; right: 110px; bottom: 92px; display: flex; align-items: center; gap: 16px; font-weight: 500; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+  .credit svg { height: 40px; width: auto; display: block; }
+  .notice { position: absolute; left: 90px; bottom: 96px; max-width: 1060px; font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 1.4; color: rgba(255,255,255,.7); }
+
+  /* ---------- the footer crawl, in the ink colour as on the sheet ---------- */
+  .tk { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; display: flex; align-items: center; background: var(--host-ink); color: #fff; font-weight: 600; font-size: 25px; letter-spacing: .08em; text-transform: uppercase; }
+  .tk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255,255,255,.9); }
+  #ticker { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; padding-left: 40px; transition: opacity .6s ease; }
+
+  /* ---------- Bracket ---------- */
+  body.bracket, html.bracket { background: #eef1f3; }
+  body.bracket .bg, body.bracket .glow, body.bracket .stripes { display: none; }
+  .bk-head { position: absolute; left: 0; right: 0; top: 0; height: 116px; background: var(--host); display: flex; align-items: center; justify-content: center; }
+  .bk-head img { position: absolute; left: 34px; top: 10px; height: 96px; width: auto; }
+  .bk-head h2 { margin: 0; font-weight: 700; font-size: 60px; letter-spacing: .01em; text-transform: uppercase; color: #fff; }
+  .bk-head .ev { position: absolute; right: 40px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; text-align: right; font-weight: 500; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.85); line-height: 1.35; }
+  .bk-band { position: absolute; left: 0; right: 0; height: 40px; background: var(--host); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 26px; letter-spacing: .04em; text-transform: uppercase; }
+  #bk { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bk svg.lines { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #bk svg.lines path { fill: none; stroke: #6b7177; stroke-width: 2; }
+  #bk svg.lines path.hot { stroke: var(--host); stroke-width: 3; }
+  .mt { position: absolute; display: flex; flex-direction: column; gap: 2px; }
+  .mt .no { position: absolute; left: -26px; top: 50%; transform: translateY(-50%); width: 22px; text-align: right; font-weight: 600; font-size: 15px; color: var(--host-ink); background: #eef1f3; padding: 1px 0; z-index: 1; }
+  .sl { height: 30px; box-sizing: border-box; background: #fff; border: 2px solid var(--host-ink); border-radius: 7px; display: flex; align-items: baseline; gap: 8px; padding: 0 10px; color: var(--host-ink); white-space: nowrap; overflow: hidden; line-height: 26px; }
+  .sl b { font-weight: 600; font-size: 19px; overflow: hidden; text-overflow: ellipsis; }
+  .sl small { font-weight: 400; font-size: 14px; color: #6b7177; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; }
+  .sl.ph { background: #f7f8f9; border-color: #b9bfc4; }
+  .sl.ph span { font-weight: 600; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: #b3b9be; }
+  .sl.win { background: var(--host); border-color: var(--host); color: #fff; }
+  .sl.win small { color: rgba(255,255,255,.78); }
+  .sl.lose { background: #fff; border-color: #c4c9cd; color: #9aa1a7; }
+  .sl.lose small { color: #b3b9be; }
+  .sl.bye span { font-weight: 600; font-size: 14px; letter-spacing: .14em; color: #b3b9be; }
+  /* The match on the station, ringed in the host colour and tagged. */
+  .mt.now::after { content: ''; position: absolute; inset: -6px; border: 3px solid var(--host); border-radius: 11px; box-shadow: 0 0 18px rgba(var(--host-rgb), .45); animation: glow-pulse 3s ease-in-out infinite; }
+  .mt.now .tag { position: absolute; right: -2px; top: -26px; background: var(--host); color: #fff; font-weight: 600; font-size: 14px; letter-spacing: .14em; padding: 2px 8px; border-radius: 5px 5px 0 0; text-transform: uppercase; }
+  .gf .sl { height: 40px; line-height: 36px; }
+  .gf .sl b { font-size: 24px; }
+  .gf .sl small { font-size: 16px; }
+  .gf-label { position: absolute; font-weight: 700; font-size: 26px; letter-spacing: .03em; text-transform: uppercase; color: var(--host-ink); }
+  .champ-box { position: absolute; background: #fff; border: 4px solid var(--host-ink); border-radius: 12px; text-align: center; padding: 10px 14px 12px; color: var(--host-ink); box-sizing: border-box; }
+  .champ-box b { display: block; font-weight: 700; font-size: 34px; line-height: 1.05; text-transform: uppercase; }
+  .champ-box small { display: block; margin-top: 4px; font-weight: 500; font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: #6b7177; }
+  .champ-cap { position: absolute; font-weight: 800; font-family: 'Segoe UI Black', 'Arial Black', 'Oswald', sans-serif; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; color: var(--host-ink); text-align: center; }
+  .bk-empty { position: absolute; left: 0; right: 0; top: 420px; text-align: center; font-weight: 500; font-size: 34px; letter-spacing: .1em; text-transform: uppercase; color: #8a9196; }
+</style>
+<link rel="stylesheet" href="/motion.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+  <div id="photo" class="screen-photo" hidden></div>
+  <div class="bg"></div>
+  <div class="glow"></div>
+  <div class="stripes"></div>
+
+  <div id="slate">
+    <div class="logo-col"><img id="logo" alt="" hidden><div id="logo-name" class="name" hidden></div></div>
+    <div class="main">
+      <div id="kicker" class="kicker"></div>
+      <h1 id="title" class="gleam">Starting Soon</h1>
+      <div id="titlebox" class="titlebox" hidden></div>
+      <div id="venue" class="venue" hidden></div>
+      <div id="message" class="message" hidden></div>
+      <div id="now" class="card" hidden>
+        <div class="tile sheen"><span><i id="now-dot" class="live-dot" hidden></i><span id="now-tag">Up next</span></span></div>
+        <div class="body">
+          <div class="vs">
+            <div class="pl"><b id="now-p1"></b><small id="now-s1"></small></div>
+            <div class="mid"><b id="now-score" hidden></b><span id="now-vs">vs</span></div>
+            <div class="pl r"><b id="now-p2"></b><small id="now-s2"></small></div>
+          </div>
+          <div id="now-round" class="round"></div>
+        </div>
+      </div>
+      <div id="champs" class="champs" hidden></div>
+    </div>
+    <div id="notice" class="notice" hidden>Nintendo is not a sponsor of or affiliated with this tournament.</div>
+    <div id="credit" class="credit"><span id="credit-mark"></span><span>Broadcast by Texas Esports Collective</span></div>
+  </div>
+
+  <div id="bracket" hidden>
+    <div class="bk-head"><img id="bk-logo" alt="" hidden><h2 id="bk-title"></h2><div id="bk-ev" class="ev"></div></div>
+    <div id="bk"></div>
+  </div>
+
+  <div class="tk"><span id="ticker"></span></div>
+<script src="/mm.js"></script>
+<script src="/col.js"></script>
+<script src="/host.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (sel) => document.querySelector(sel);
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || '';
+  const SCENE_TITLES = { starting: 'Starting Soon', brb: 'Be Right Back', end: 'Thanks for Watching' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isBracket = scene === 'bracket';
+  document.body.classList.toggle('bracket', isBracket);
+  document.documentElement.classList.toggle('bracket', isBracket);
+  $('#slate').hidden = isBracket;
+  $('#bracket').hidden = !isBracket;
+  $('#credit-mark').innerHTML = window.COL.mark('#ffffff');
+  let S = null;
+  let ticker = null;
+
+  function render() {
+    if (!S) return;
+    const b = S.branding || {};
+    // The station left the Host theme: /slate now serves another theme's screen, so load it.
+    if (b.theme && b.theme !== 'host') { location.reload(); return; }
+    window.HOST.apply(S);
+    document.documentElement.classList.toggle('still', b.motion === false);
+    if (!ticker) ticker = window.MM.bar($('#ticker'), () => window.HOST.lines(S, { scene }));
+    ticker.set(b.motion !== false);
+    if (isBracket) renderBracket(); else renderSlate();
+  }
+
+  // ---------- Starting Soon, BRB, End ----------
+  function renderSlate() {
+    const b = S.branding || {};
+    const h = b.host || {};
+    const photo = scene === 'brb' ? b.photo || '' : '';
+    const ph = $('#photo');
+    ph.hidden = !photo;
+    if (photo && ph.dataset.src !== photo) { ph.dataset.src = photo; ph.style.backgroundImage = `url("${photo}")`; }
+    // The host's logo, or its name in big capitals until one is chosen.
+    const logo = (b.logos || {}).host || '';
+    $('#logo').hidden = !logo;
+    if (logo && $('#logo').getAttribute('src') !== logo) $('#logo').src = logo;
+    $('#logo-name').hidden = !!logo;
+    $('#logo-name').textContent = h.name || 'Host event';
+    $('#kicker').innerHTML = window.MM.gems([h.name, h.sub].filter(Boolean).join(' ◆ '));
+    $('#title').textContent = params.get('title') || SCENE_TITLES[scene] || h.title || 'Starting Soon';
+    const showTitle = !!h.title && (params.get('title') || SCENE_TITLES[scene]);
+    $('#titlebox').hidden = !showTitle;
+    $('#titlebox').textContent = h.title || '';
+    const venue = [h.venue, h.game].filter(Boolean).join(' ◆ ');
+    $('#venue').hidden = !venue;
+    $('#venue').innerHTML = window.MM.gems(venue);
+    // One line: a long venue and divisions line shrinks rather than wrapping.
+    const ve = $('#venue');
+    let vs = 28;
+    ve.style.whiteSpace = 'nowrap';
+    ve.style.fontSize = `${vs}px`;
+    while (vs > 18 && ve.scrollWidth > ve.clientWidth + 1) { vs -= 1; ve.style.fontSize = `${vs}px`; }
+    const msg = (S.screens && S.screens.message) || '';
+    $('#message').hidden = !msg;
+    $('#message').textContent = msg;
+    // The set on the station, with the games so far on BRB.
+    const c = S.current || {};
+    const live = !!(c.p1 && c.p2) && scene !== 'end';
+    $('#now').hidden = !live;
+    if (live) {
+      const rec = !!(S.rec && S.rec.active);
+      $('#now-tag').textContent = rec ? 'On now' : 'Up next';
+      $('#now-dot').hidden = !rec;
+      for (const side of [1, 2]) {
+        const p = window.HOST.split(c[`p${side}`]);
+        $(`#now-p${side}`).textContent = p.name;
+        $(`#now-s${side}`).textContent = p.school;
+      }
+      const s1 = Number(c.score1) || 0;
+      const s2 = Number(c.score2) || 0;
+      const showScore = scene === 'brb' && (s1 || s2);
+      $('#now-score').hidden = !showScore;
+      $('#now-score').textContent = `${s1} - ${s2}`;
+      $('#now-vs').hidden = !!showScore;
+      const bestOf = Number(c.bestOf) || 1;
+      $('#now-round').textContent = [c.round, bestOf > 1 ? `First to ${Math.ceil(bestOf / 2)}` : ''].filter(Boolean).join('  /  ');
+    }
+    // End screen: the champions the local bracket has decided.
+    const champs = scene === 'end' && S.localBracket ? S.localBracket.divisions.filter((d) => d.champion) : [];
+    $('#champs').hidden = !champs.length;
+    $('#champs').innerHTML = champs.map((d) => `<div class="champ"><div class="tile"><span>${esc(d.name)}<br>Champion</span></div><div class="body"><div class="pl"><b>${esc(d.champion.name)}</b><small>${esc(d.champion.school)}</small></div></div></div>`).join('');
+    // The Nintendo line for a community tournament, on Starting Soon and the end screen.
+    $('#notice').hidden = !(scene === 'starting' || scene === 'end');
+    // Long names shrink to fit their half of the card.
+    for (const side of [1, 2]) {
+      const el = $(`#now-p${side}`);
+      let size = 52;
+      el.style.fontSize = `${size}px`;
+      while (size > 26 && el.scrollWidth > el.clientWidth + 1) { size -= 2; el.style.fontSize = `${size}px`; }
+    }
+  }
+
+  // ---------- Bracket ----------
+  // Columns 258 px apart, each match box 214 wide (the match number sits in the gap, clear of the lines); the main bracket's rows on top, the Redemption bracket's
+  // below its band, the grand final at the right between the two.
+  const G = { x0: 64, colW: 214, pitch: 258, slot: 30, gap: 2, rowH: 66, mainTop: 140, bandTop: 682, redTop: 736 };
+  const matchH = G.slot * 2 + G.gap;
+  function slotHtml(side, from, m, which, cls = '') {
+    if (!side) return `<div class="sl ph ${cls}"><span>${esc(from || '')}</span></div>`;
+    if (side.bye) return `<div class="sl bye ${cls}"><span>Bye</span></div>`;
+    const state = m.winner == null ? '' : m.winner === side.slot ? 'win' : 'lose';
+    return `<div class="sl ${state} ${cls}"><b>${esc(side.name)}</b><small>${esc(side.school)}</small></div>`;
+  }
+  function renderBracket() {
+    const lb = S.localBracket;
+    const h = (S.branding && S.branding.host) || {};
+    const logo = ((S.branding && S.branding.logos) || {}).host || '';
+    $('#bk-logo').hidden = !logo;
+    if (logo && $('#bk-logo').getAttribute('src') !== logo) $('#bk-logo').src = logo;
+    const box = $('#bk');
+    const divId = params.get('div') || (lb && lb.featured) || '';
+    const div = lb && (lb.divisions.find((d) => d.id === divId) || lb.divisions[0]);
+    $('#bk-ev').innerHTML = [h.name, h.title].filter(Boolean).map(esc).join('<br>');
+    if (!div || !div.filled) {
+      $('#bk-title').textContent = div ? `${div.name} Bracket` : 'Bracket';
+      box.innerHTML = '<div class="bk-empty">The bracket fills in once the players are entered</div>';
+      return;
+    }
+    $('#bk-title').textContent = [h.title ? h.title.replace(/championships?$/i, '').trim() : '', div.name, 'Championship'].filter(Boolean).join(' ');
+    const fit = $('#bk-title');
+    let fs = 60;
+    fit.style.fontSize = `${fs}px`;
+    while (fs > 34 && fit.scrollWidth > 1180) { fs -= 2; fit.style.fontSize = `${fs}px`; }
+    const pos = new Map();
+    const c = S.current || {};
+    const nowId = c.setId || '';
+    let html = '';
+    for (const m of div.matches) {
+      let x; let y;
+      if (m.part === 'main') { x = G.x0 + m.col * G.pitch; y = G.mainTop + m.row * G.rowH; }
+      else if (m.part === 'red') { x = G.x0 + m.col * G.pitch; y = G.redTop + m.row * G.rowH; }
+      else continue;
+      pos.set(m.n, { x, y, w: G.colW, h: matchH });
+      const now = nowId === `local:${div.id}:${m.n}`;
+      html += `<div class="mt${now ? ' now' : ''}" style="left:${x}px;top:${y}px;width:${G.colW}px"><span class="no">${m.n}</span>${now ? `<span class="tag">${S.rec && S.rec.active ? 'On now' : 'Up next'}</span>` : ''}${slotHtml(m.a, m.fromA, m, 'a')}${slotHtml(m.b, m.fromB, m, 'b')}</div>`;
+    }
+    // Grand final (and the reset when it's being played), between the two brackets on the right.
+    const gfX = G.x0 + 6 * G.pitch - 30;
+    const gfW = G.colW + 60;
+    const gf = div.matches.find((m) => m.n === 30);
+    const rs = div.matches.find((m) => m.n === 31);
+    const gfY = 600;
+    const gfH = 40 * 2 + G.gap;
+    pos.set(30, { x: gfX, y: gfY, w: gfW, h: gfH });
+    html += `<div class="gf-label" style="left:${gfX}px;top:${gfY - 40}px;width:${gfW}px;text-align:center">Grand Final</div>`;
+    const nowGf = nowId === `local:${div.id}:30`;
+    html += `<div class="mt gf${nowGf ? ' now' : ''}" style="left:${gfX}px;top:${gfY}px;width:${gfW}px">${nowGf ? `<span class="tag">${S.rec && S.rec.active ? 'On now' : 'Up next'}</span>` : ''}${slotHtml(gf.a, 'Bracket winner', gf, 'a')}${slotHtml(gf.b, 'Redemption winner', gf, 'b')}</div>`;
+    if (rs && !rs.off) {
+      const ry = gfY + gfH + 64;
+      const nowR = nowId === `local:${div.id}:31`;
+      html += `<div class="gf-label" style="left:${gfX}px;top:${ry - 36}px;width:${gfW}px;text-align:center;font-size:20px">Reset</div>`;
+      html += `<div class="mt gf${nowR ? ' now' : ''}" style="left:${gfX}px;top:${ry}px;width:${gfW}px">${nowR ? `<span class="tag">${S.rec && S.rec.active ? 'On now' : 'Up next'}</span>` : ''}${slotHtml(rs.a, 'Bracket winner', rs, 'a')}${slotHtml(rs.b, 'Redemption winner', rs, 'b')}</div>`;
+    }
+    // The champion's box above the grand final, as the sheet's "Bracket winner" box.
+    const champY = 430;
+    html += `<div class="champ-box" style="left:${gfX}px;top:${champY}px;width:${gfW}px;min-height:96px">${div.champion ? `<b>${esc(div.champion.name)}</b><small>${esc(div.champion.school)}</small>` : '<b style="color:#c4c9cd">&nbsp;</b>'}</div>`;
+    html += `<div class="champ-cap" style="left:${gfX}px;top:${champY - 42}px;width:${gfW}px">Champion</div>`;
+    // Lines from each match to the one its winner plays next (the losers' drops into the Redemption bracket are
+    // named in the empty boxes instead, as on the sheet).
+    const lines = [];
+    const join = (from, to, hot, toSlot) => {
+      const a = pos.get(from);
+      const b = pos.get(to);
+      if (!a || !b) return;
+      const x1 = a.x + a.w;
+      const y1 = a.y + a.h / 2;
+      const x2 = b.x;
+      const y2 = toSlot === undefined ? b.y + b.h / 2 : b.y + (toSlot === 'a' ? b.h / 4 : (3 * b.h) / 4);
+      const mx = x1 + Math.min(10, (x2 - x1) / 2);
+      lines.push(`<path class="${hot ? 'hot' : ''}" d="M${x1} ${y1} H${mx} V${y2} H${x2}"/>`);
+    };
+    const DEF = { 13: [1, 2], 14: [3, 4], 15: [5, 6], 16: [7, 8], 23: [13, 14], 24: [15, 16], 28: [23, 24], 22: [20, 19], 21: [18, 17], 27: [25, 26], 20: [9], 19: [10], 18: [11], 17: [12], 25: [22], 26: [21], 29: [27], 30: [28, 29] };
+    for (const [to, froms] of Object.entries(DEF)) {
+      const tm = div.matches.find((m) => m.n === Number(to));
+      froms.forEach((f) => {
+        const fm = div.matches.find((m) => m.n === f);
+        const hot = fm && fm.winner != null && !fm.auto;
+        // A single feed into a Redemption match comes in on its lower box (the upper one is the drop-down).
+        const slot = froms.length === 1 ? 'b' : (froms.length === 2 && Number(to) === 30 ? (f === 28 ? 'a' : 'b') : undefined);
+        join(f, Number(to), hot, slot);
+      });
+      if (!tm) continue;
+    }
+    box.innerHTML = `<svg class="lines" viewBox="0 0 1920 1080">${lines.join('')}</svg><div class="bk-band" style="top:${G.bandTop}px;right:360px">Redemption Bracket</div>${html}`;
+  }
+
+  let loadedVersion = '';
+  const es = new EventSource('/api/events');
+  es.addEventListener('state', (ev) => {
+    S = JSON.parse(ev.data);
+    if (S.version && loadedVersion && S.version !== loadedVersion) { location.reload(); return; }
+    loadedVersion = loadedVersion || S.version || '';
+    render();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', render);
+})();
+</script>
+</body>
+</html>

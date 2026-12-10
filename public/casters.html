@@ -10,6 +10,7 @@
 <style>
   @font-face { font-family: 'Tomorrow'; src: url('/fonts/Tomorrow-Bold.ttf') format('truetype'); font-weight: 700; }
   @font-face { font-family: 'Tomorrow'; src: url('/fonts/Tomorrow-ExtraBold.ttf') format('truetype'); font-weight: 800; }
+  @font-face { font-family: 'Oswald'; src: url('/fonts/Oswald-Variable.ttf') format('truetype'); font-weight: 200 700; }
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
   body { position: relative; color: #fff; font-family: 'Tomorrow', Bahnschrift, 'Segoe UI', sans-serif; text-transform: uppercase; }
   [hidden] { display: none !important; }
@@ -112,6 +113,31 @@
   :root[data-theme="conf"] .bar.event { background: #0E0E0E; border-top: 1px solid rgba(255,255,255,.10); }
   :root[data-theme="conf"] .bar.event svg.gem { color: #F0B40D; }
   .bar.event #site { color: #fff; }
+
+  /* Host event: the host's colour behind the windows, white frames and tags, square shapes, Oswald capitals,
+     the host logo for the crest and the lockup, and the footer in the host's ink colour (host.js sets the vars). */
+  :root[data-theme="host"] body { font-family: 'Oswald', Bahnschrift, 'Segoe UI', sans-serif; }
+  :root[data-theme="host"] .frame { border: 4px solid #fff; border-radius: 6px; }
+  :root[data-theme="host"] .frame::after { box-shadow: 0 0 26px 2px rgba(255,255,255,.4); }
+  :root[data-theme="host"] .tag { background: #fff; color: var(--host-ink); transform: none; border-radius: 6px 6px 0 0; font-weight: 600; }
+  :root[data-theme="host"] .tag > span { transform: none; }
+  :root[data-theme="host"] #board { gap: 2px; padding: 2px; background: rgba(255,255,255,.9); border-radius: 8px; overflow: hidden; }
+  :root[data-theme="host"] #board .seg, :root[data-theme="host"] #board .seg > span, :root[data-theme="host"] #round > span { transform: none; }
+  :root[data-theme="host"] #board .nm, :root[data-theme="host"] #board .cr { background: var(--host); margin: 0; font-weight: 600; }
+  :root[data-theme="host"] #board .pt { background: #fff; color: var(--host-ink); font-weight: 700; }
+  :root[data-theme="host"] #board .cr img { height: 86%; width: auto; display: block; }
+  :root[data-theme="host"] #board .lg img { transform: none; }
+  :root[data-theme="host"] #round { transform: translateX(-50%); background: var(--host-ink); color: #fff; border: 2px solid rgba(255,255,255,.7); border-radius: 6px; font-weight: 500; letter-spacing: .14em; }
+  :root[data-theme="host"] #round svg.gem { color: #fff; opacity: .7; }
+  :root[data-theme="host"] #headline { font-weight: 700; font-size: 54px; letter-spacing: .04em; }
+  :root[data-theme="host"] .card { background: #fff; color: var(--host-ink); border: 3px solid var(--host-ink); border-left: 3px solid var(--host-ink); border-radius: 10px; }
+  :root[data-theme="host"] .card b { font-weight: 700; }
+  :root[data-theme="host"] .card small { color: var(--host); font-weight: 500; text-transform: uppercase; }
+  :root[data-theme="host"] #lockup-art img { height: 150px; width: auto; display: block; }
+  :root[data-theme="host"] #lockup-text { display: none; }
+  :root[data-theme="host"] .bar { background: var(--host-ink); color: #fff; border-top: 4px solid rgba(255,255,255,.9); box-sizing: border-box; font-weight: 600; }
+  :root[data-theme="host"] .bar svg.gem { color: #fff; opacity: .7; }
+  :root[data-theme="host"] #notice { color: rgba(255,255,255,.72); }
 </style>
 <link rel="stylesheet" href="/motion.css">
 </head>
@@ -156,6 +182,7 @@
 <script src="/mm.js"></script>
 <script src="/col.js"></script>
 <script src="/conf.js"></script>
+<script src="/host.js"></script>
 <script>
 (() => {
   'use strict';
@@ -168,6 +195,7 @@
   // The band's lines: the Major's while its promo is on, else the event, the typed message and the site.
   function tickerLines() {
     if (!S) return [];
+    if (S.branding && S.branding.theme === 'host') return window.HOST.lines(S, { scene: 'casters' });
     if (promoOn || !eventCfg) return window.MM.lines(S).filter((l) => !/^metroplexmajor\.com/i.test(l));
     const lines = [`${eventCfg.org} ◆ ${eventCfg.title || eventCfg.fallback}`];
     if (eventCfg.game) lines.push(eventCfg.game);
@@ -201,18 +229,29 @@
     const mm = (S.branding && S.branding.mm) || {};
     // Collegiate and Conference share the Collegiate frame; the Conference brings its own art and colours.
     const confTheme = !!(S.branding && S.branding.theme === 'conf');
-    const col = S.branding && (S.branding.theme === 'col' || confTheme) ? (confTheme ? S.branding.conf : S.branding.col) || {} : null;
-    const theme = confTheme ? 'conf' : col ? 'col' : 'mm';
-    if (theme !== artTheme) {
-      artTheme = theme;
+    // Host event: the Collegiate frame in the host's own look (host.js), with its logo for the art.
+    const hostTheme = !!(S.branding && S.branding.theme === 'host');
+    if (hostTheme) window.HOST.apply(S);
+    const col = S.branding && (S.branding.theme === 'col' || confTheme || hostTheme) ? (confTheme ? S.branding.conf : hostTheme ? S.branding.host : S.branding.col) || {} : null;
+    const theme = confTheme ? 'conf' : hostTheme ? 'host' : col ? 'col' : 'mm';
+    const hostLogo = hostTheme ? ((S.branding && S.branding.logos) || {}).host || '' : '';
+    const artKey = `${theme}:${hostLogo}`;
+    if (artKey !== artTheme) {
+      artTheme = artKey;
       document.documentElement.dataset.theme = theme;
       const ART = confTheme ? window.CONF : window.COL;
-      $('#crest').innerHTML = col ? ART.mark() : MM_ART.crest;
-      $('#lockup-art').innerHTML = col ? ART.lockup() : MM_ART.lockup;
-      window.MM.shine($('#lockup-art svg'), 'polygon, path', { delay: 1, every: 8 });
-      $('#bg-fill').setAttribute('fill', confTheme ? '#0E0E0E' : col ? '#0A0A0A' : '#11151A');
+      if (hostTheme) {
+        const img = hostLogo ? `<img src="${hostLogo.replace(/"/g, '&quot;')}" alt="">` : '';
+        $('#crest').innerHTML = img;
+        $('#lockup-art').innerHTML = img;
+      } else {
+        $('#crest').innerHTML = col ? ART.mark() : MM_ART.crest;
+        $('#lockup-art').innerHTML = col ? ART.lockup() : MM_ART.lockup;
+        window.MM.shine($('#lockup-art svg'), 'polygon, path', { delay: 1, every: 8 });
+      }
+      $('#bg-fill').setAttribute('fill', hostTheme ? getComputedStyle(document.documentElement).getPropertyValue('--host-deep').trim() || '#00212f' : confTheme ? '#0E0E0E' : col ? '#0A0A0A' : '#11151A');
       $('#bg-dots').setAttribute('fill', confTheme ? 'url(#dots-conf)' : 'none');
-      $('#bg-glow').setAttribute('fill', confTheme ? 'url(#glow-conf)' : col ? 'url(#glow-col)' : 'url(#glow)');
+      $('#bg-glow').setAttribute('fill', hostTheme ? 'none' : confTheme ? 'url(#glow-conf)' : col ? 'url(#glow-col)' : 'url(#glow)');
     }
     // Settings, Stream screens: Motion off keeps the frame still and the ticker fading.
     const motion = !(S.branding && S.branding.motion === false);
@@ -220,7 +259,7 @@
     $('#headline').textContent = col ? col.title || (confTheme ? 'Fall Finals' : 'Fall Split') : 'Metroplex Major';
     // The bottom band always crawls. With the Major promo on it carries the Major's lines in its gold; with it
     // off (Collegiate or Conference) it carries the event in the theme's colours, and the notice goes.
-    const promo = !col || col.promo !== false;
+    const promo = !hostTheme && (!col || col.promo !== false);
     promoOn = promo;
     eventCfg = col ? { ...col, org: confTheme ? 'Texas Esports Conference' : 'Texas Esports Collegiate', fallback: confTheme ? 'Fall Finals' : 'Fall Split' } : null;
     const bandEl = document.querySelector('.bar');
@@ -243,7 +282,7 @@
     $('#headline').style.top = px(L.game.y - 100);
     if (live) {
       for (const side of [1, 2]) {
-        fit($(`#n${side} span`), c[`p${side}`], 26, 300);
+        fit($(`#n${side} span`), hostTheme ? window.HOST.split(c[`p${side}`]).name : c[`p${side}`], 26, 300);
         $(`#s${side} span`).textContent = String(c[`score${side}`] || 0);
       }
       // Logo tiles (Settings, Team logos): both sides get one when either has a logo, so the board stays centred.
@@ -262,7 +301,7 @@
       }
       const bestOf = Number(c.bestOf) || 1;
       const crews = !!(S.branding && S.branding.crews && S.branding.crews.enabled);
-      const parts = [c.round || '', crews ? 'Crew battle' : '', bestOf > 1 ? `Best of ${bestOf}` : ''].filter(Boolean);
+      const parts = [c.round || '', crews ? 'Crew battle' : '', bestOf > 1 ? (hostTheme ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : ''].filter(Boolean);
       $('#round').hidden = !parts.length;
       $('#round').style.left = px(cx);
       $('#round').style.top = px(L.game.y - 46);
@@ -305,11 +344,21 @@
     $('#lockup-sub').innerHTML = col ? '' : window.MM.gems(mm.mode === 'event' ? 'UNT Dallas' : 'Feb 5-7, 2027 ◆ UNT Dallas');
     $('#lockup-sub').hidden = !!col;
     // Settings, Look and games: the host's logo beside the Collegiate or Conference lockup.
-    const host = col ? ((S.branding && S.branding.logos) || {})[theme] || '' : '';
+    const host = col && !hostTheme ? ((S.branding && S.branding.logos) || {})[theme] || '' : '';
     $('#lockup-host').hidden = !host;
     const hostImg = $('#lockup-host img');
     if (host && hostImg.getAttribute('src') !== host) hostImg.src = host;
     $('#notice').style.top = px(L.game.y + L.game.h + 22);
+    if (hostTheme) {
+      // A community tournament: Nintendo's line, with no license number. The band's right end names the host.
+      $('#notice').hidden = false;
+      $('#notice').textContent = 'Nintendo is not a sponsor of or affiliated with this tournament.';
+      $('#site').textContent = col.name || '';
+      $('#lockup').style.top = px(L.game.y + L.game.h - 150);
+      if (!ticker) ticker = window.MM.bar($('#ticker'), tickerLines);
+      ticker.set(motion);
+      return;
+    }
     $('#notice').innerHTML = window.MM.gems(`${col ? 'Metroplex Major: ' : ''}Nintendo is not a sponsor of or affiliated with this tournament. Terms for participating in and viewing Licensed Tournaments using Nintendo Games: https://en-americas-support.nintendo.com/app/answers/detail/a_id/63454 ◆ Tournament license ${mm.license || ''}`);
     $('#site').innerHTML = promo ? window.MM.gems(`${mm.site || 'metroplexmajor.com'} ◆ #MetroplexMajor`) : 'texasesports.org';
     if (!ticker) ticker = window.MM.bar($('#ticker'), tickerLines);

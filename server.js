@@ -29,6 +29,7 @@ const obsfind = require('./lib/obsfind');
 const pctoken = require('./lib/pctoken');
 const { supervise, underSupervisor, RESTART_CODE } = require('./lib/supervisor');
 const art = require('./lib/art');
+const localbracket = require('./lib/localbracket');
 
 if (typeof WebSocket === 'undefined' || typeof fetch === 'undefined') {
   console.error(`Node.js 22 or newer is required (this is ${process.version}). Download it from https://nodejs.org`);
@@ -46,6 +47,7 @@ const APP_VERSION = PKG.version || '0.0.0';
 const REPO_URL = String((PKG.repository && PKG.repository.url) || PKG.repository || '').replace(/^git\+/, '').replace(/\.git$/, '');
 const STATE_PATH = path.join(DATA_DIR, 'state.json');
 const BRACKET_PATH = path.join(DATA_DIR, 'bracket.json');
+const LOCAL_BRACKET_PATH = path.join(DATA_DIR, 'local-bracket.json');
 const FIGHTERS_PATH = path.join(ROOT, 'fighters.json');
 const STARTGG_API = 'https://api.start.gg/gql/alpha';
 const LOW_DISK_BYTES = 25 * 1024 ** 3;
@@ -250,7 +252,47 @@ const THEMES = {
   mm: { name: 'Metroplex Major', org: 'Metroplex Major ◆ Feb 5-7, 2027' },
   col: { name: 'Texas Esports Collegiate', org: 'Texas Esports Collegiate' },
   conf: { name: 'Texas Esports Conference', org: 'Texas Esports Conference' },
+  host: { name: 'Host event', org: '' },
 };
+// Host event: another organization's event that TEC broadcasts, in that host's look (its name, colours and logo,
+// all set in Settings) rather than a TEC brand. Built for Northside ISD's Fall 2026 Championships, the first
+// preset. The screens (host.html) follow the host's own printed material: a solid colour band with condensed
+// capitals, white boxes with dark rules, a near-black footer. The crawl carries the event, a small TEC credit,
+// the Nintendo notice for a community tournament, and (with `promo` on) one Metroplex Major line with its
+// license. `ink` is the footer and text colour on light boxes.
+const HOST_PRESETS = {
+  nisd: { name: 'NISD Esports', sub: 'Scholastic League', title: 'Fall 2026 Championships', venue: 'Northside Activity Center', game: 'Middle and High School Divisions', color: '#003C57', ink: '#292929' },
+};
+const hexColor = (v, fallback) => (/^#[0-9a-f]{6}$/i.test(String(v || '').trim()) ? String(v).trim().toUpperCase() : fallback);
+function hostSettings() {
+  const h = (cfg.branding && cfg.branding.host) || {};
+  const name = String(h.name ?? '').trim();
+  const title = String(h.title ?? '').trim();
+  const defaults = [
+    `${[name, title].filter(Boolean).join(' ◆ ')}`,
+    'Broadcast by Texas Esports Collective ◆ texasesports.org',
+    'Nintendo is not a sponsor of or affiliated with this tournament',
+  ].filter(Boolean);
+  const own = splitLines(h.ticker);
+  return {
+    name, title,
+    sub: String(h.sub ?? '').trim(),
+    venue: String(h.venue ?? '').trim(),
+    game: String(h.game ?? '').trim(),
+    color: hexColor(h.color, '#003C57'),
+    ink: hexColor(h.ink, '#292929'),
+    promo: h.promo !== false,
+    ticker: own.length ? own : defaults,
+    custom: own.length > 0,
+    defaults,
+    // The Metroplex Major's beat in the crawl: one line, and the license line its license asks for.
+    promoLines: [
+      'Next for Texas players: the Metroplex Major ◆ Feb 5-7, 2027 ◆ UNT Dallas ◆ metroplexmajor.com',
+      `Metroplex Major tournament license ${MM.license}`,
+    ],
+    presets: HOST_PRESETS,
+  };
+}
 // Texas Esports Conference (TEC's scholastic league): the Conference lockup and the Unity gradient on near-black,
 // for a high school event such as the Fall Finals at St. Edward's (Dec 5, 2026). The screens and the Casters
 // scene share the Collegiate layout (collegiate.html) in the Conference art and colours. `title` is the event
@@ -334,7 +376,7 @@ function brandingInfo() {
   const id = themeId();
   return {
     theme: id, name: THEMES[id].name,
-    org: id === 'mm' && mmSettings().mode === 'event' ? 'Metroplex Major ◆ UNT Dallas' : id === 'col' ? `Texas Esports Collegiate ◆ ${colSettings().title}` : id === 'conf' ? `Texas Esports Conference ◆ ${confSettings().title}` : THEMES[id].org,
+    org: id === 'mm' && mmSettings().mode === 'event' ? 'Metroplex Major ◆ UNT Dallas' : id === 'col' ? `Texas Esports Collegiate ◆ ${colSettings().title}` : id === 'conf' ? `Texas Esports Conference ◆ ${confSettings().title}` : id === 'host' ? [hostSettings().name || 'Host event', hostSettings().title].filter(Boolean).join(' ◆ ') : THEMES[id].org,
     label: String((cfg.branding && cfg.branding.label) || ''),
     logo: logoUrl(id),
     logos: Object.fromEntries(Object.keys(THEMES).map((t) => [t, logoUrl(t)])),
@@ -345,6 +387,7 @@ function brandingInfo() {
     mm: mmSettings(),
     col: colSettings(),
     conf: confSettings(),
+    host: hostSettings(),
     crews: { enabled: crewsOn(), stocks: crewStocks(), list: crewList() },
     // Motion on the full-screen stream screens (shimmer, glow, crawling ticker); off keeps them still.
     motion: !(cfg.branding && cfg.branding.motion === false),
@@ -513,6 +556,8 @@ const state = {
   recordedSetIds: Array.isArray(savedState.recordedSetIds) ? savedState.recordedSetIds : [],
   screens: cleanScreens(savedState.screens),
 };
+// The Host event theme's own bracket (lib/localbracket.js), kept in data/local-bracket.json.
+const localBracket = localbracket.create({ file: LOCAL_BRACKET_PATH, onChange: () => broadcast() });
 let bracket = readJson(BRACKET_PATH, { slug: '', eventName: '', tournamentName: '', events: [], sets: [], updatedAt: null });
 if (!Array.isArray(bracket.events)) bracket.events = [];
 if (!Array.isArray(bracket.sets)) bracket.sets = [];
@@ -575,6 +620,7 @@ function eventDisplayName() {
   if (tournament && !looksLikeUrl(tournament)) return tournament;
   // A collegiate event run off Challonge has no start.gg name to fall back on.
   if (themeId() === 'conf') return `Texas Esports Conference ${confSettings().title}`;
+  if (themeId() === 'host') return [hostSettings().name, hostSettings().title].filter(Boolean).join(' ');
   return themeId() === 'col' ? `Texas Esports Collegiate ${colSettings().title}` : '';
 }
 function buildLabel(current) {
@@ -1725,6 +1771,20 @@ function updateConfig(body) {
         venue: String(c.venue ?? '').trim().slice(0, 60),
       };
     })(),
+    host: (() => {
+      const h = { ...((cfg.branding && cfg.branding.host) || {}), ...((next.branding && next.branding.host) || {}) };
+      return {
+        name: String(h.name ?? '').trim().slice(0, 40),
+        sub: String(h.sub ?? '').trim().slice(0, 40),
+        title: String(h.title ?? '').trim().slice(0, 48),
+        venue: String(h.venue ?? '').trim().slice(0, 60),
+        game: String(h.game ?? '').trim().slice(0, 60),
+        color: hexColor(h.color, '#003C57'),
+        ink: hexColor(h.ink, '#292929'),
+        promo: h.promo !== false,
+        ticker: splitLines(h.ticker).map((l) => l.slice(0, 120)).slice(0, 12).join('\n'),
+      };
+    })(),
     col: (() => {
       const c = { ...((cfg.branding && cfg.branding.col) || {}), ...((next.branding && next.branding.col) || {}) };
       return {
@@ -1879,7 +1939,8 @@ function coreSnapshot() {
     // Where the player cam's window is on the gameplay screen for the game being played, and whether it shows.
     playerCam: playerCamView(),
     stinger: stingerInfo(),
-    screenScenes: SCREENS.map((s) => s.scene),
+    screenScenes: screensNow().map((s) => s.scene),
+    localBracket: themeId() === 'host' ? localBracket.view() : null,
     stageList: STAGES,
     // Team games: modes, map suggestions and header sizes, and the series on the current set.
     teamGames: teamGameInfo(),
@@ -2036,7 +2097,7 @@ function serveStatic(res, pathname, url) {
       res.end(data);
     });
   }
-  const rel = pathname === '/' ? 'index.html' : pathname === '/train' ? 'train.html' : pathname === '/overlay' ? 'overlay.html' : pathname === '/slate' ? (themeId() === 'conf' ? 'conference.html' : collegiateStyle() ? 'collegiate.html' : 'slate.html') : pathname === '/casters' ? 'casters.html' : pathname === '/replay' ? 'replay.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  const rel = pathname === '/' ? 'index.html' : pathname === '/train' ? 'train.html' : pathname === '/overlay' ? 'overlay.html' : pathname === '/slate' ? (themeId() === 'host' ? 'host.html' : themeId() === 'conf' ? 'conference.html' : collegiateStyle() ? 'collegiate.html' : 'slate.html') : pathname === '/casters' ? 'casters.html' : pathname === '/replay' ? 'replay.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) return sendJson(res, 403, { error: 'forbidden' });
   fs.readFile(file, (err, data) => {
@@ -2545,7 +2606,10 @@ const SCREENS = [
   { id: 'brb', scene: 'MM BRB', input: 'MM BRB Screen', path: '/slate?scene=brb' },
   { id: 'end', scene: 'MM End', input: 'MM End Screen', path: '/slate?scene=end' },
   { id: 'casters', scene: 'MM Casters', input: 'MM Casters Frame', path: '/casters' },
+  // The local bracket's screen, for the Host event theme only (other themes have no bracket page).
+  { id: 'bracket', scene: 'MM Bracket', input: 'MM Bracket Screen', path: '/slate?scene=bracket', host: true },
 ];
+const screensNow = () => SCREENS.filter((s) => !s.host || themeId() === 'host');
 const screenUrl = (s) => `http://localhost:${cfg.port || 8420}${s.path}`;
 const NOT_VIDEO = /^(browser_source|text_|image_source|color_source|slideshow|wasapi_|coreaudio_|pulse_|alsa_|jack_|scene|group)/;
 const BROWSER_SETTINGS = (url) => ({ url, width: 1920, height: 1080, fps_custom: false, shutdown: false, restart_when_active: false, reroute_audio: false });
@@ -2583,7 +2647,7 @@ async function installScenes() {
   const cams = inputs.filter((i) => /dshow_input|av_capture_input|v4l2_input/.test(i.inputKind || '') && (!game || i.inputName !== game.inputName));
   const cam = cams.find((i) => /cam|caster|face|desk/i.test(i.inputName)) || cams[0] || null;
   const done = [];
-  for (const s of SCREENS) {
+  for (const s of screensNow()) {
     if (!scenes.includes(s.scene)) await obs.request('CreateScene', { sceneName: s.scene });
     if (s.id === 'casters') {
       if (game) await addItem(s.scene, game.inputName, CASTER_LAYOUT.game);
@@ -2616,7 +2680,7 @@ async function installScenes() {
 async function installVmixScenes() {
   if (vmix.status !== 'connected') throw new Error('vMix is not connected');
   const done = [];
-  for (const s of SCREENS) { await vmix.installBrowserInput({ title: s.scene, url: screenUrl(s) }); done.push(s.scene); }
+  for (const s of screensNow()) { await vmix.installBrowserInput({ title: s.scene, url: screenUrl(s) }); done.push(s.scene); }
   if (!cfg.scenes.after) cfg.scenes.after = 'MM BRB';
   saveConfig();
   log(`Screens added to vMix as inputs: ${done.join(', ')}`);
@@ -3232,6 +3296,31 @@ async function handleApi(req, res, url) {
       [c.auto1, c.auto2] = [c.auto2 || [], c.auto1 || []];
       [c.score1, c.score2] = [c.score2 || 0, c.score1 || 0];
       [c.wins1, c.wins2] = [c.wins2 || 0, c.wins1 || 0];
+      persistState();
+      broadcast();
+      return sendJson(res, 200, { ok: true, current: state.current });
+    }
+    case 'PUT /api/local-bracket':
+      try { localBracket.update(await readBody(req)); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+      return sendJson(res, 200, { ok: true });
+    case 'POST /api/local-bracket/result':
+      try { localBracket.result(await readBody(req)); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+      return sendJson(res, 200, { ok: true });
+    case 'POST /api/local-bracket/clear':
+      try { localBracket.clear((await readBody(req)).division); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+      return sendJson(res, 200, { ok: true });
+    case 'POST /api/local-bracket/load': {
+      // Puts a match from the local bracket on the scoreboard, as picking a start.gg set does.
+      const { division, match } = await readBody(req);
+      let set;
+      try { set = localBracket.setFor(division, match); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+      const same = state.current.setId === set.setId;
+      state.current = {
+        ...emptyCurrent(), ...(same ? state.current : {}),
+        setId: set.setId, setLetter: '', round: set.round, p1: set.p1, p2: set.p2,
+        bestOf: state.current.bestOf || 1, source: 'local', game: state.current.game || cfg.game || 'ssbu', eventName: '',
+      };
+      detector.resetLocks();
       persistState();
       broadcast();
       return sendJson(res, 200, { ok: true, current: state.current });
