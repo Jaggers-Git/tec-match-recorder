@@ -54,6 +54,23 @@
 }
 @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
+/* Ambient layer (window.HOST.ambient): slow waves low on the screen and small dots drifting up behind
+   everything, so a scene reads as live while nothing on it changes. The colour comes from --amb-rgb and the
+   strength from --amb-wave and --amb-dot. Each wave is two periods wide and each dot field two screens tall, so
+   the loops have no seam. */
+.ambient { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --amb-rgb: 255,255,255; --amb-wave: .055; --amb-dot: .34; }
+.amb-bob { position: absolute; left: 0; right: 0; animation: amb-bob 11s ease-in-out infinite alternate; }
+.amb-wave { display: block; width: 3840px; will-change: transform; animation: amb-wave 34s linear infinite; }
+.amb-wave path { fill: rgba(var(--amb-rgb), var(--amb-wave)); }
+.amb-dots { position: absolute; left: 0; top: 0; width: 1920px; height: 2160px; will-change: transform; animation: amb-rise 70s linear infinite; }
+.amb-dots circle { fill: rgba(var(--amb-rgb), var(--amb-dot)); }
+@keyframes amb-wave { from { transform: translateX(0); } to { transform: translateX(-1920px); } }
+@keyframes amb-bob { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
+@keyframes amb-rise { from { transform: translateY(0); } to { transform: translateY(-1080px); } }
+/* A logo that breathes: a slow, small swell. */
+.breathing { animation: logo-breathe 8s ease-in-out infinite; }
+@keyframes logo-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(var(--breathing, 1.025)); } }
+
 /* The bottom bar's ticker as a crawl (window.MM.bar): the lines run right to left in one loop, fading in
    and out at the ends of the bar. */
 .crawl {

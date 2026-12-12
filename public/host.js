@@ -39,5 +39,40 @@
     if (h.promo !== false) out.push(...(h.promoLines || []));
     return out;
   }
-  window.HOST = { apply, split, lines, settings, mix };
+  // The ambient layer (motion.css, .ambient): three waves at their own speeds and two fields of dots, put into
+  // `el` once. The dots are placed by a fixed sequence, so every screen and every reload shows the same field.
+  const WAVES = [
+    { h: 420, base: 130, amp: [46, 18, 8], phase: [0, 1.1, 2.3], bottom: -20, every: 46, bob: 13 },
+    { h: 340, base: 110, amp: [38, 22, 7], phase: [2.1, 0.4, 1.2], bottom: -40, every: 34, bob: 10, back: true },
+    { h: 260, base: 90, amp: [30, 16, 9], phase: [4.0, 2.6, 0.3], bottom: -50, every: 25, bob: 8 },
+  ];
+  function wavePath({ h, base, amp, phase }) {
+    let d = `M0 ${h}`;
+    for (let x = 0; x <= 3840; x += 16) {
+      const t = (x / 1920) * Math.PI * 2;
+      d += `L${x} ${(base + amp[0] * Math.sin(t + phase[0]) + amp[1] * Math.sin(2 * t + phase[1]) + amp[2] * Math.sin(3 * t + phase[2])).toFixed(1)}`;
+    }
+    return `${d}L3840 ${h}Z`;
+  }
+  function dotField(count, rMin, rMax, seed) {
+    let n = seed;
+    const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+    let out = '';
+    for (let i = 0; i < count; i += 1) {
+      const x = (12 + rnd() * 1896).toFixed(0);
+      const y = 12 + rnd() * 1056;
+      const r = (rMin + rnd() * (rMax - rMin)).toFixed(1);
+      const o = (0.35 + rnd() * 0.65).toFixed(2);
+      for (const k of [0, 1080]) out += `<circle cx="${x}" cy="${(y + k).toFixed(0)}" r="${r}" opacity="${o}"/>`;
+    }
+    return out;
+  }
+  function ambient(el) {
+    if (!el || el.childNodes.length) return;
+    el.classList.add('ambient');
+    el.innerHTML = `<svg class="amb-dots" viewBox="0 0 1920 2160" style="animation-duration:84s">${dotField(46, 1.4, 2.6, 71)}</svg>`
+      + `<svg class="amb-dots" viewBox="0 0 1920 2160" style="animation-duration:52s">${dotField(22, 2.8, 4.6, 1913)}</svg>`
+      + WAVES.map((w) => `<div class="amb-bob" style="bottom:${w.bottom}px;animation-duration:${w.bob}s"><svg class="amb-wave" viewBox="0 0 3840 ${w.h}" style="height:${w.h}px;animation-duration:${w.every}s${w.back ? ';animation-direction:reverse' : ''}"><path d="${wavePath(w)}"/></svg></div>`).join('');
+  }
+  window.HOST = { apply, split, lines, settings, mix, ambient };
 })();

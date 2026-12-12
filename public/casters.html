@@ -138,6 +138,10 @@
   :root[data-theme="host"] .bar { background: var(--host-ink); color: #fff; border-top: 4px solid rgba(255,255,255,.9); box-sizing: border-box; font-weight: 600; }
   :root[data-theme="host"] .bar svg.gem { color: #fff; opacity: .7; }
   :root[data-theme="host"] #notice { color: rgba(255,255,255,.72); }
+  /* The host's ambient waves and dots, cut out over the windows (the script sets the clip). */
+  :root:not([data-theme="host"]) #ambient { display: none; }
+  :root[data-theme="host"] #ambient { --amb-wave: .06; --amb-dot: .4; }
+  :root[data-theme="host"] #lockup-art { animation: logo-breathe 8s ease-in-out infinite; transform-origin: 50% 50%; --breathing: 1.035; }
 </style>
 <link rel="stylesheet" href="/motion.css">
 </head>
@@ -155,6 +159,7 @@
       <rect id="bg-dots" width="1920" height="1080" fill="none"/>
     </g>
   </svg>
+  <div id="ambient"></div>
   <div id="frame-game" class="frame"></div>
   <div id="frame-cam" class="frame"></div>
   <div id="frame-player" class="frame" hidden></div>
@@ -332,6 +337,13 @@
     $('#player-tag').hidden = !pcOn;
     $('#lockup').hidden = pcOn;
     setRect($('#hole-player'), pcOn ? pl : { x: 0, y: 0, w: 0, h: 0 });
+    if (hostTheme) {
+      window.HOST.ambient($('#ambient'));
+      // The same windows as the mask above, as a clip, which the graphics card applies without repainting.
+      const hole = (r) => `M${r.x} ${r.y}h${r.w}v${r.h}h${-r.w}z`;
+      const clip = `path(evenodd, "M0 0H1920V1080H0z${[L.game, L.cam, pcOn ? pl : null].filter(Boolean).map(hole).join('')}")`;
+      if ($('#ambient').dataset.clip !== clip) { $('#ambient').dataset.clip = clip; $('#ambient').style.clipPath = clip; }
+    }
     if (pcOn) {
       place($('#frame-player'), { x: pl.x - 4, y: pl.y - 4, w: pl.w, h: pl.h });
       $('#player-tag').style.left = px(pl.x - 4);

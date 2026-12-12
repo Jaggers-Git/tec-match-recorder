@@ -67,6 +67,10 @@
   /* ---------- Bracket ---------- */
   body.bracket, html.bracket { background: #eef1f3; }
   body.bracket .bg, body.bracket .glow, body.bracket .stripes { display: none; }
+  /* On the light bracket the waves and dots are the host colour, faint enough to sit behind the names. */
+  body.bracket .ambient { --amb-rgb: var(--host-rgb); --amb-wave: .035; --amb-dot: .26; }
+  .bk-head { --sheen-every: 11s; --sheen-delay: 1s; --sheen-a: .16; --sheen-w: 18%; }
+  .bk-head img { transform-origin: 50% 50%; --breathing: 1.04; }
   .bk-head { position: absolute; left: 0; right: 0; top: 0; height: 116px; background: var(--host); display: flex; align-items: center; justify-content: center; }
   .bk-head img { position: absolute; left: 34px; top: 10px; height: 96px; width: auto; }
   .bk-head h2 { margin: 0; font-weight: 700; font-size: 60px; letter-spacing: .01em; text-transform: uppercase; color: #fff; }
@@ -77,7 +81,7 @@
   #bk svg.lines path { fill: none; stroke: #6b7177; stroke-width: 2; }
   #bk svg.lines path.hot { stroke: var(--host); stroke-width: 3; }
   .mt { position: absolute; display: flex; flex-direction: column; gap: 2px; }
-  .mt .no { position: absolute; left: -26px; top: 50%; transform: translateY(-50%); width: 22px; text-align: right; font-weight: 600; font-size: 15px; color: var(--host-ink); background: #eef1f3; padding: 1px 0; z-index: 1; }
+  .mt .no { position: absolute; left: -26px; top: 50%; transform: translateY(-50%); width: 22px; text-align: right; font-weight: 600; font-size: 15px; color: var(--host-ink); background: linear-gradient(#eef1f3, #eef1f3) center / 100% 7px no-repeat; padding: 1px 0; z-index: 1; }
   .sl { height: 30px; box-sizing: border-box; background: #fff; border: 2px solid var(--host-ink); border-radius: 7px; display: flex; align-items: baseline; gap: 8px; padding: 0 10px; color: var(--host-ink); white-space: nowrap; overflow: hidden; line-height: 26px; }
   .sl b { font-weight: 600; font-size: 19px; overflow: hidden; text-overflow: ellipsis; }
   .sl small { font-weight: 400; font-size: 14px; color: #6b7177; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; }
@@ -91,6 +95,8 @@
   /* The match on the station, ringed in the host colour and tagged. */
   .mt.now::after { content: ''; position: absolute; inset: -6px; border: 3px solid var(--host); border-radius: 11px; box-shadow: 0 0 18px rgba(var(--host-rgb), .45); animation: glow-pulse 3s ease-in-out infinite; }
   .mt.now .tag { position: absolute; right: -2px; top: -26px; background: var(--host); color: #fff; font-weight: 600; font-size: 14px; letter-spacing: .14em; padding: 2px 8px; border-radius: 5px 5px 0 0; text-transform: uppercase; }
+  /* The grand final and the reset have their heading above the box, so their tag hangs below it. */
+  .mt.gf.now .tag { top: auto; bottom: -26px; border-radius: 0 0 5px 5px; }
   .gf .sl { height: 40px; line-height: 36px; }
   .gf .sl b { font-size: 24px; }
   .gf .sl small { font-size: 16px; }
@@ -109,9 +115,10 @@
   <div class="bg"></div>
   <div class="glow"></div>
   <div class="stripes"></div>
+  <div id="ambient"></div>
 
   <div id="slate">
-    <div class="logo-col"><img id="logo" alt="" hidden><div id="logo-name" class="name" hidden></div></div>
+    <div class="logo-col breathing"><img id="logo" alt="" hidden><div id="logo-name" class="name" hidden></div></div>
     <div class="main">
       <div id="kicker" class="kicker"></div>
       <h1 id="title" class="gleam">Starting Soon</h1>
@@ -136,7 +143,7 @@
   </div>
 
   <div id="bracket" hidden>
-    <div class="bk-head"><img id="bk-logo" alt="" hidden><h2 id="bk-title"></h2><div id="bk-ev" class="ev"></div></div>
+    <div class="bk-head sheen"><img id="bk-logo" class="breathing" alt="" hidden><h2 id="bk-title"></h2><div id="bk-ev" class="ev"></div></div>
     <div id="bk"></div>
   </div>
 
@@ -158,6 +165,7 @@
   $('#slate').hidden = isBracket;
   $('#bracket').hidden = !isBracket;
   $('#credit-mark').innerHTML = window.COL.mark('#ffffff');
+  window.HOST.ambient($('#ambient'));
   let S = null;
   let ticker = null;
 
@@ -246,6 +254,7 @@
   // below its band, the grand final at the right between the two.
   const G = { x0: 64, colW: 214, pitch: 258, slot: 30, gap: 2, rowH: 66, mainTop: 140, bandTop: 682, redTop: 736 };
   const matchH = G.slot * 2 + G.gap;
+  let drawn = '';
   function slotHtml(side, from, m, which, cls = '') {
     if (!side) return `<div class="sl ph ${cls}"><span>${esc(from || '')}</span></div>`;
     if (side.bye) return `<div class="sl bye ${cls}"><span>Bye</span></div>`;
@@ -264,6 +273,7 @@
     $('#bk-ev').innerHTML = [h.name, h.title].filter(Boolean).map(esc).join('<br>');
     if (!div || !div.filled) {
       $('#bk-title').textContent = div ? `${div.name} Bracket` : 'Bracket';
+      drawn = '';
       box.innerHTML = '<div class="bk-empty">The bracket fills in once the players are entered</div>';
       return;
     }
@@ -332,7 +342,9 @@
       });
       if (!tm) continue;
     }
-    box.innerHTML = `<svg class="lines" viewBox="0 0 1920 1080">${lines.join('')}</svg><div class="bk-band" style="top:${G.bandTop}px;right:360px">Redemption Bracket</div>${html}`;
+    // Redrawn only when something on it changed, so the ring's pulse isn't restarted by every status update.
+    const page = `<svg class="lines" viewBox="0 0 1920 1080">${lines.join('')}</svg><div class="bk-band" style="top:${G.bandTop}px;right:360px">Redemption Bracket</div>${html}`;
+    if (page !== drawn) { drawn = page; box.innerHTML = page; }
   }
 
   let loadedVersion = '';

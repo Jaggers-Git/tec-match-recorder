@@ -146,6 +146,14 @@
   .host-colors .col-pips .pip.on { background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.7); }
   .host-colors #col-lockup img { height: 76px; width: auto; display: block; }
   .host-colors #mm-lockup { display: none; }
+  /* Motion (Settings, Stream screens): a light crosses the scoreboard every 12 s and the logo breathes. */
+  .host-colors #col-board::after { content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 16%; pointer-events: none; z-index: 2;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.30), rgba(255,255,255,0)); transform: translateX(-170%) skewX(-18deg); animation: host-sheen 12s ease-in-out 2s infinite; }
+  .host-colors #col-lockup img { animation: host-breathe 8s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes host-sheen { 0% { transform: translateX(-170%) skewX(-18deg); } 26%, 100% { transform: translateX(800%) skewX(-18deg); } }
+  @keyframes host-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  html.still .host-colors #col-board::after { display: none; }
+  html.still .host-colors #col-lockup img { animation: none; }
   .host-colors #mm-ticker { font-weight: 500; letter-spacing: .08em; font-size: 21px; }
   .host-colors #mm-ticker::before { background: #fff; }
   .host-colors #mm-ticker svg.gem { color: #fff; opacity: .7; }

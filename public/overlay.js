@@ -539,6 +539,7 @@
     // Host event: the Collegiate scoreboard's shape in the host's colours, with its logo in the middle.
     const host = !!(S.branding && S.branding.theme === 'host');
     if (host) window.HOST.apply(S);
+    document.documentElement.classList.toggle('still', !!(S.branding && S.branding.motion === false));
     const col = conf || host || !!(S.branding && S.branding.theme === 'col');
     const useCOL = col && G.type !== 'notched';
     const team = G.type === 'team';
