@@ -675,3 +675,50 @@ button.lb-p:hover:not(:disabled) { border-color: var(--brand); }
 .lb-p.wait { color: var(--muted); font-size: 12px; background: transparent; border-style: dashed; }
 .lb-act { display: flex; gap: 4px; }
 :root[data-theme="host"] .brand .org svg.gem { display: inline-block; width: .55em; height: .55em; vertical-align: middle; margin: 0 .45em; transform: translateY(-.05em); }
+
+/* Host event, Broadcast mode: the operator runs a paper bracket by hand, so the scoreboard and the event
+   bracket come first, side by side and larger, and instant replay folds down to a strip under the pictures. */
+:root[data-theme="host"][data-mode="broadcast"] .layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas: "match bracket" "live bracket" "replay bracket" "screens bracket" "log log";
+}
+:root[data-theme="host"][data-mode="broadcast"] .bracket-panel { position: sticky; top: 96px; container-type: inline-size; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-list { max-height: calc(100vh - 296px); min-height: 320px; }
+:root[data-theme="host"][data-mode="broadcast"] #tab-local > .muted { display: none; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-divs .tab { font-size: 16px; padding: 10px 18px; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-row { grid-template-columns: 40px minmax(0, 1fr) 22px minmax(0, 1fr) 108px; gap: 4px 8px; padding: 10px 6px; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-n { grid-column: 1; grid-row: 1 / span 2; font-size: 24px; color: var(--text); text-align: center; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-rd { grid-column: 2 / -1; grid-row: 1; font-size: 13px; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-rd ~ * { grid-row: 2; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-p { font-size: 18px; font-weight: 600; line-height: 1.2; padding: 9px 12px; min-height: 54px; display: block; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-p small { display: block; font-size: 13px; font-weight: 400; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-p.wait { font-size: 15px; font-weight: 400; display: flex; align-items: center; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-act { flex-direction: column; }
+:root[data-theme="host"][data-mode="broadcast"] .lb-act button { width: 100%; padding: 9px 6px; font-size: 14px; }
+:root[data-theme="host"][data-mode="broadcast"] .match-panel .player input { font-size: 20px; font-weight: 600; padding: 10px 12px; }
+:root[data-theme="host"][data-mode="broadcast"] .match-panel .score { gap: 12px; }
+:root[data-theme="host"][data-mode="broadcast"] .match-panel .score-num { font-size: 46px; min-width: 52px; text-align: center; line-height: 1; }
+:root[data-theme="host"][data-mode="broadcast"] .match-panel .score-btn { min-width: 64px; min-height: 52px; font-size: 22px; font-weight: 700; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-panel { align-self: start; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-panel > .panel-head { margin: 0; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-panel h2 { font-size: 14px; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-btn { width: auto; min-height: 0; padding: 8px 18px; font-size: 16px; border-radius: 8px; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-btn small,
+:root[data-theme="host"][data-mode="broadcast"] #replay-speed { display: none; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-panel .speed-row,
+:root[data-theme="host"][data-mode="broadcast"] .replay-panel .replay-actions { margin: 0; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-queue,
+:root[data-theme="host"][data-mode="broadcast"] .replay-help,
+:root[data-theme="host"][data-mode="broadcast"] .replay-player,
+:root[data-theme="host"][data-mode="broadcast"] .replay-list { flex: 1 0 100%; margin: 0; }
+:root[data-theme="host"][data-mode="broadcast"] .replay-list { max-height: 150px; }
+@media (max-width: 1000px) {
+  :root[data-theme="host"][data-mode="broadcast"] .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "match" "bracket" "live" "replay" "screens" "log"; }
+  :root[data-theme="host"][data-mode="broadcast"] .bracket-panel { position: static; }
+  :root[data-theme="host"][data-mode="broadcast"] .lb-list { max-height: 70vh; }
+}
+@container (max-width: 520px) {
+  :root[data-theme="host"][data-mode="broadcast"] .lb-row { grid-template-columns: 32px minmax(0, 1fr) 18px minmax(0, 1fr); }
+  :root[data-theme="host"][data-mode="broadcast"] .lb-row .lb-act { grid-column: 2 / -1; grid-row: 3; flex-direction: row; }
+  :root[data-theme="host"][data-mode="broadcast"] .lb-p { font-size: 16px; }
+}

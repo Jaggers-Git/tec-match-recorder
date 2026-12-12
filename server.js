@@ -1104,7 +1104,8 @@ async function stopRecording({ externalPath = null } = {}) {
     addRecentPlayer(entry.p1);
     addRecentPlayer(entry.p2);
     if (entry.setId && !state.recordedSetIds.includes(entry.setId)) state.recordedSetIds.push(entry.setId);
-    state.current = emptyCurrent();
+    // The next set keeps the format (Bo1/Bo3/Bo5), as it does after a clear.
+    state.current = { ...emptyCurrent(), bestOf: state.current.bestOf || 1 };
     detector.resetLocks();
     persistState();
     broadcast();
@@ -2349,7 +2350,10 @@ function broadcastTrain() {
 }
 // ---------- stream overlay in OBS or vMix ----------
 const OVERLAY_INPUT = 'TEC Overlay';
-function overlayUrl() { return `http://localhost:${cfg.port || 8420}/overlay`; }
+// OBS's browser holds at most six open connections to one host name, and every screen keeps one open. The five
+// stream screens use localhost; the overlay and the REPLAY badge use 127.0.0.1, so a full set of screens never
+// leaves the scoreboard waiting for a free one.
+function overlayUrl() { return `http://127.0.0.1:${cfg.port || 8420}/overlay`; }
 async function overlayStatus() {
   const out = { url: overlayUrl(), installed: false, scenes: [], inScenes: [], channel: 0, image: fs.existsSync(path.join(PUBLIC_DIR, 'overlay', 'overlay.png')) };
   if (sw.status !== 'connected') return out;
