@@ -306,7 +306,7 @@
     if (showCard) {
       q('tag').textContent = S.rec && S.rec.active ? 'On now' : 'Up next';
       q('dot').hidden = !(S.rec && S.rec.active);
-      const score = sr && (cur.score1 || cur.score2) ? [` <span class="sc">${cur.score1 || 0}</span>`, `<span class="sc">${cur.score2 || 0}</span> `] : ['', ''];
+      const score = sr && (cur.score1 || cur.score2) && (S.config.overlay || {}).wins !== 'none' ? [` <span class="sc">${cur.score1 || 0}</span>`, `<span class="sc">${cur.score2 || 0}</span> `] : ['', ''];
       q('p1').innerHTML = esc(cur.p1) + score[0];
       q('p2').innerHTML = score[1] + esc(cur.p2);
       for (const side of [1, 2]) {

@@ -64,8 +64,14 @@
   };
   let G = LAYOUTS.ssbu;
   let mode = 'round';
+  // What the operator put on the scoreboard (Current set, On stream; also in Settings): the score as a number,
+  // as a bubble per game won, both or neither, and whether the match length is written out.
   let showScores = true;
+  let showPips = true;
+  let showFormat = true;
   let S = null;
+  // Bo3 = 2 pips, Bo5 = 3, Bo1 = none.
+  const pipCount = (bestOf) => (!showPips ? 0 : bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0);
 
   function place(el, box) {
     el.style.left = px(box.x);
@@ -147,11 +153,11 @@
       pip2: { xLeft: plate2.x + 3, y: plate2.y + plate2.h + (G.pipGap ?? 8) },
     };
   }
-  // Bo3 = 2 pips, Bo5 = 3, Bo1 = none. P1's row is right-aligned to its badge, P2's left-aligned.
+  // P1's row is right-aligned to its badge, P2's left-aligned.
   function layoutPips(sizes) {
     const c = S.current;
     const bestOf = Number(c.bestOf) || 1;
-    const need = bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0;
+    const need = pipCount(bestOf);
     for (const [id, anchor, wins] of [['#w1', sizes.pip1, c.wins1], ['#w2', sizes.pip2, c.wins2]]) {
       const el = $(id);
       if (!need) { el.style.display = 'none'; continue; }
@@ -199,8 +205,8 @@
     const cell = showScores ? g.cell : 0;
     const ps = Math.round((g.slant * g.plateH) / (frameB - g.top));
     const bestOf = Number(c.bestOf) || 1;
-    const need = bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0;
-    const sub = [demo ? 'Overlay ready' : centerText(), demo ? 'Best of 3' : bestOf > 1 ? `Best of ${bestOf}` : ''];
+    const need = pipCount(bestOf);
+    const sub = [demo ? 'Overlay ready' : centerText(), !showFormat ? '' : demo ? 'Best of 3' : bestOf > 1 ? `Best of ${bestOf}` : ''];
     let labelRight = 0;
     for (const side of [1, 2]) {
       const left = side === 1;
@@ -273,14 +279,14 @@
     }
     $('#mm-cr').style.width = px(g.crown);
     const bestOf = Number(c.bestOf) || 1;
-    const parts = demo ? ['Overlay ready', 'Best of 3'] : [centerText(), bestOf > 1 ? `Best of ${bestOf}` : ''].filter(Boolean);
+    const parts = (demo ? ['Overlay ready', showFormat ? 'Best of 3' : ''] : [centerText(), showFormat && bestOf > 1 ? `Best of ${bestOf}` : '']).filter(Boolean);
     const round = $('#mm-round');
     round.style.display = parts.length ? 'block' : 'none';
     round.style.top = px(g.top + g.h + g.roundGap);
     round.style.fontSize = px(g.roundSize);
     round.querySelector('span').innerHTML = window.MM.gems(parts.join(' ◆ '));
     // Gems hang under the name plates, against the score cells.
-    const need = bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0;
+    const need = pipCount(bestOf);
     const half = g.crown / 2 + 2 + (showScores ? g.cell : 0);
     const y = g.top + g.h + 14;
     for (const side of [1, 2]) {
@@ -360,7 +366,7 @@
     const bestOf = Number(c.bestOf) || 1;
     const col = (b.theme === 'conf' ? b.conf : b.theme === 'host' ? b.host : b.col) || {};
     // Host events read the format as "first to N", the same across games.
-    const format = bestOf > 1 ? (b.theme === 'host' ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : '';
+    const format = showFormat && bestOf > 1 ? (b.theme === 'host' ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : '';
     const parts = demo
       ? [col.title || 'Fall Split', 'Overlay ready', crews ? 'Crew battle' : '']
       : [col.title || '', centerText(), crews ? 'Crew battle' : '', format];
@@ -371,8 +377,8 @@
     band.style.fontSize = px(g.bandSize);
     band.querySelector('span').innerHTML = window.MM.gems(text.join(' ◆ '));
     // Pips beside the band, level with its middle and clear of its ends.
-    const need = bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0;
-    const y = g.top + g.h + g.bandGap + Math.round((band.offsetHeight - 14) / 2);
+    const need = pipCount(bestOf);
+    const y = g.top + g.h + g.bandGap + Math.max(0, Math.round((band.offsetHeight - 14) / 2));
     for (const side of [1, 2]) {
       const el = $(`#col-w${side}`);
       if (!need) { el.style.display = 'none'; continue; }
@@ -481,12 +487,13 @@
       }
       fitIn(el.querySelector('.tm-name'), escHtml(names[n - 1]), 28, 14);
       const won = Number(c[`score${n}`]) || 0;
-      el.querySelector('.tm-pips').innerHTML = firstTo > 1 ? Array.from({ length: firstTo }, (_, i) => `<i class="${i < won ? 'on' : ''}"></i>`).join('') : '';
+      el.querySelector('.tm-pips').innerHTML = showPips && firstTo > 1 ? Array.from({ length: firstTo }, (_, i) => `<i class="${i < won ? 'on' : ''}"></i>`).join('') : '';
       const ban = !sr.done && live[`ban${n}`] ? live[`ban${n}`] : '';
       const banEl = el.querySelector('.tm-ban');
       banEl.hidden = !ban;
       banEl.querySelector('span').textContent = ban;
       el.querySelector('.tm-score').textContent = String(won);
+      el.querySelector('.tm-score').style.display = showScores ? '' : 'none';
     }
     // The map number and name, or the winner once the series is decided; then the event, round and format.
     const mapNo = sr.live >= 0 ? sr.live + 1 : sr.maps.length;
@@ -494,7 +501,7 @@
       : demo ? 'Overlay ready' : `Map ${mapNo}${live.map ? `<em>${escHtml(live.map)}</em>` : ''}`;
     const b = S.branding || {};
     const title = (b.theme === 'conf' && b.conf && b.conf.title) || (b.theme === 'col' && b.col && b.col.title) || (b.theme === 'host' && b.host && b.host.title) || S.eventDisplayName || '';
-    const l2 = [title, c.round, firstTo > 1 ? `first to ${firstTo}` : ''].filter(Boolean).map(escHtml).join(', ');
+    const l2 = [title, c.round, showFormat && firstTo > 1 ? `first to ${firstTo}` : ''].filter(Boolean).map(escHtml).join(', ');
     const l1el = head.querySelector('.tm-l1');
     const l2el = head.querySelector('.tm-l2');
     if (size === 'slim') {
@@ -526,7 +533,9 @@
     const game = S.current.game || 'ssbu';
     G = { ...(LAYOUTS[game] || LAYOUTS.ssbu), ...(ov.geometry || {}), ...((ov.byGame && ov.byGame[game]) || {}) };
     mode = ov.center || 'round';
-    showScores = ov.scores !== false;
+    showScores = ov.wins !== 'bubbles' && ov.wins !== 'none';
+    showPips = ov.wins !== 'numbers' && ov.wins !== 'none';
+    showFormat = ov.format !== false;
     // Tuesday Takedown: its own scoreboard where the HUD is at the bottom (Ultimate); the notched shape
     // for Tekken and SF6 keeps the timer clear and just takes the TT colours.
     const tt = !!(S.branding && S.branding.theme === 'tt');

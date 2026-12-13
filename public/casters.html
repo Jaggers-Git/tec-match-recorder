@@ -285,10 +285,13 @@
     $('#board').style.top = px(L.game.y - 62 - 56);
     $('#headline').style.left = px(cx);
     $('#headline').style.top = px(L.game.y - 100);
+    // What the operator shows of the score and the match length (this board has numbers, no bubbles).
+    const onStream = S.config.overlay || {};
     if (live) {
       for (const side of [1, 2]) {
         fit($(`#n${side} span`), hostTheme ? window.HOST.split(c[`p${side}`]).name : c[`p${side}`], 26, 300);
         $(`#s${side} span`).textContent = String(c[`score${side}`] || 0);
+        $(`#s${side}`).style.display = onStream.wins === 'none' ? 'none' : '';
       }
       // Logo tiles (Settings, Team logos): both sides get one when either has a logo, so the board stays centred.
       const logos = S.teamLogos || {};
@@ -306,7 +309,7 @@
       }
       const bestOf = Number(c.bestOf) || 1;
       const crews = !!(S.branding && S.branding.crews && S.branding.crews.enabled);
-      const parts = [c.round || '', crews ? 'Crew battle' : '', bestOf > 1 ? (hostTheme ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : ''].filter(Boolean);
+      const parts = [c.round || '', crews ? 'Crew battle' : '', onStream.format !== false && bestOf > 1 ? (hostTheme ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`) : ''].filter(Boolean);
       $('#round').hidden = !parts.length;
       $('#round').style.left = px(cx);
       $('#round').style.top = px(L.game.y - 46);

@@ -916,6 +916,11 @@
     const need = bestOf === 5 ? 3 : bestOf === 3 ? 2 : 0;
     const bo = $('#best-of');
     if (document.activeElement !== bo && bo.value !== String(bestOf)) bo.value = String(bestOf);
+    // What the scoreboard shows: the same two settings as Settings, Stream overlay, at hand during a match.
+    const onStream = S.config.overlay || {};
+    const sbWins = $('#sb-wins');
+    if (document.activeElement !== sbWins && sbWins.value !== (onStream.wins || 'both')) sbWins.value = onStream.wins || 'both';
+    $('#sb-format').checked = onStream.format !== false;
     for (const side of [1, 2]) {
       $(`#games${side}`).hidden = !need;
       const wins = Number(c[`wins${side}`]) || 0;
@@ -932,6 +937,14 @@
     sel.hidden = games.length < 2;
     const profile = games.find((g) => g.id === (c.game || 'ssbu')) || { characters: true };
     for (const el of document.querySelectorAll('.chars')) el.hidden = !profile.characters;
+    // The match length as the scoreboard words it: host events and team games say "First to 2".
+    $('#sb-format-text').textContent = bestOf === 1 ? 'Match length' : (S.branding || {}).theme === 'host' || profile.team ? `First to ${Math.ceil(bestOf / 2)}` : `Best of ${bestOf}`;
+    // Where a choice has nothing to draw, say so: best of 1 has no bubbles or length, and neither the TEC bar
+    // nor the plates over a fighting game's health bars have a line for the length.
+    const lengthFits = profile.team || (profile.id === 'ssbu' && (S.branding || {}).theme !== 'tec');
+    const sbNote = bestOf === 1 ? 'Best of 1 shows no bubbles or length' : lengthFits || onStream.format === false ? '' : 'This scoreboard has no line for the length';
+    $('#sb-note').textContent = sbNote;
+    $('#sb-note').hidden = !sbNote;
     $('#current-source').textContent = c.source === 'startgg' && c.setId ? `from start.gg set ${c.setLetter || ''}${c.eventName ? ` · ${c.eventName}` : ''}` : 'manual entry';
     $('#btn-unmark').hidden = !(c.setId && (S.recordedSetIds || []).includes(c.setId));
     renderStages(c);
@@ -1473,7 +1486,8 @@
     $('#playercam-status').textContent = '';
     renderReplaySceneStatus();
     set('overlay.center', c.overlay ? c.overlay.center : 'round');
-    set('overlay.scores', !c.overlay || c.overlay.scores !== false);
+    set('overlay.wins', (c.overlay && c.overlay.wins) || 'both');
+    set('overlay.format', !c.overlay || c.overlay.format !== false);
     set('network.lan', c.network && c.network.lan);
     set('network.pin', c.network ? c.network.pin : '');
     set('detect.samplesMaxMb', c.detect && c.detect.samplesMaxMb !== undefined ? c.detect.samplesMaxMb : 500);
@@ -2099,6 +2113,14 @@
   });
   $('#best-of').addEventListener('change', async () => {
     try { await api('PATCH', '/api/current', { bestOf: Number($('#best-of').value) }); } catch (e) { toast(e.message, { error: true }); }
+  });
+  $('#sb-wins').addEventListener('change', async () => {
+    const wins = $('#sb-wins').value;
+    $('#sb-wins').blur();
+    try { await api('PUT', '/api/config', { overlay: { wins } }); } catch (e) { toast(e.message, { error: true }); }
+  });
+  $('#sb-format').addEventListener('change', async () => {
+    try { await api('PUT', '/api/config', { overlay: { format: $('#sb-format').checked } }); } catch (e) { toast(e.message, { error: true }); }
   });
   $('#btn-unmark').addEventListener('click', async () => {
     const setId = S && S.current.setId;

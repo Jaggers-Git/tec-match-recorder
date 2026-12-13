@@ -377,12 +377,23 @@ Settings has a **Stream overlay** section. **Add overlay to OBS** puts a Browser
 centre plate in the style of the TEC FGC overlay, filled from the current set: Player 1 on the left, Player 2 on
 the right, and the round (or set id, game or tournament name, your choice) in the middle. Names update the moment
 you pick another set or swap sides, and long tags shrink to fit instead of being cut off. Each player has a **Wins**
-counter under their name (+1 / -1); the wins show as a white badge on each plate (toggle in Settings) or, if you
-prefer, as "2 - 1" in the centre plate. Wins reset with the next set, swap with the players, and go into the CSV
+counter under their name (+1 / -1), which can also show as "2 - 1" in the centre plate. Wins reset with the next set, swap with the players, and go into the CSV
 (Score column) and the `{score}` title field. For Ultimate (HUD at the bottom) it is one bar across the top. For Tekken 8 and Street Fighter 6, whose health
 bars, timer and round-win markers live at the top, it becomes a notched shape: two deep name plates above the
 health bars joined by a thin bridge over the top-centre, so the timer and round markers stay uncovered. Preview it at
 http://localhost:8420/overlay. **Remove from OBS** takes the layer out again.
+
+The operator picks what the scoreboard shows, on the **On stream** line under Current set (the same two settings are
+in Settings, Stream overlay). It works in every theme and changes on stream as soon as it is picked:
+
+- **Numbers and bubbles**, **Numbers only**, **Bubbles only** or **No score**. A best of 3 has two bubbles per
+  player and a best of 5 has three. +1 / -1 and tapping a bubble are the same count, so either one updates both. In a
+  crew battle the number counts stocks and the bubbles count games, so there they stay separate.
+- The tick beside it shows or hides the match length ("Best of 3", or "First to 2" at host events and in team games).
+  The TEC bar and the plates for Street Fighter 6 and Tekken 8 have no line for it. A best of 1 shows no bubbles or
+  length.
+
+The Casters and BRB screens follow along: they use numbers, and **No score** takes those off too.
 
 After you press the button, the header chip reads **Overlay: live in <scene>**, the layer shows sample names for
 30 seconds, and if OBS is showing a different scene the message says so: switch OBS to that scene to see it. The item

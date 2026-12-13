@@ -227,12 +227,13 @@
       }
       const s1 = Number(c.score1) || 0;
       const s2 = Number(c.score2) || 0;
-      const showScore = scene === 'brb' && (s1 || s2);
+      const onStream = S.config.overlay || {};
+      const showScore = scene === 'brb' && (s1 || s2) && onStream.wins !== 'none';
       $('#now-score').hidden = !showScore;
       $('#now-score').textContent = `${s1} - ${s2}`;
       $('#now-vs').hidden = !!showScore;
       const bestOf = Number(c.bestOf) || 1;
-      $('#now-round').textContent = [c.round, bestOf > 1 ? `First to ${Math.ceil(bestOf / 2)}` : ''].filter(Boolean).join('  /  ');
+      $('#now-round').textContent = [c.round, onStream.format !== false && bestOf > 1 ? `First to ${Math.ceil(bestOf / 2)}` : ''].filter(Boolean).join('  /  ');
     }
     // End screen: the champions the local bracket has decided.
     const champs = scene === 'end' && S.localBracket ? S.localBracket.divisions.filter((d) => d.champion) : [];

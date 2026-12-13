@@ -74,7 +74,8 @@ const DEFAULT_CONFIG = {
   },
   detect: { enabled: true, stages: true, source: '', intervalMs: 1000, minScore: 0.6, videosFolder: path.join(os.homedir(), 'Videos'), samplesMaxMb: 500 },
   // Stream overlay (Browser Source layer): what the small centre plate shows and where the text boxes sit.
-  overlay: { center: 'round', scene: '', boxes: {} },
+  // `wins` is how the scoreboard shows the score (see WINS_SHOWN) and `format` whether it says "Best of 3".
+  overlay: { center: 'round', scene: '', boxes: {}, wins: 'both', format: true },
   // Who may open the dashboard: this PC only (localhost) unless lan is on, in which case a PIN is required.
   network: { lan: false, pin: '' },
   // The setup checklist opens at startup until it is dismissed from the checklist itself.
@@ -169,7 +170,19 @@ async function waitUntil(test, maxMs, stepMs = 200) {
 }
 
 // ---------- persistent state ----------
-let cfg = mergeConfig(DEFAULT_CONFIG, readJson(CONFIG_PATH, {}));
+const savedConfig = readJson(CONFIG_PATH, {});
+let cfg = mergeConfig(DEFAULT_CONFIG, savedConfig);
+// What the scoreboard shows of the score: the number, a bubble per game won, both or neither. Before this
+// there was one switch for the number (overlay.scores), and off left the bubbles up.
+const WINS_SHOWN = ['both', 'numbers', 'bubbles', 'none'];
+function cleanOverlay(o, fallback) {
+  const { scores, ...rest } = o || {};
+  rest.wins = WINS_SHOWN.includes(rest.wins) ? rest.wins : fallback || 'both';
+  rest.format = rest.format !== false;
+  return rest;
+}
+if (savedConfig.overlay && savedConfig.overlay.scores === false && !savedConfig.overlay.wins) cfg.overlay.wins = 'bubbles';
+cfg.overlay = cleanOverlay(cfg.overlay);
 // The start.gg token is saved once per PC (lib/pctoken.js), so every copy of the recorder here uses it:
 // a new release unzipped beside the old one, a second station folder, a reinstall. While the PC file
 // holds the token in use (tokenOnPc), config.json is written without it. A copy that saved its own
@@ -531,8 +544,19 @@ if (cfg.event.suffix) {
 const startScore = () => (crewsOn() ? crewStocks() : 0);
 const emptyCurrent = () => ({ setId: '', setLetter: '', round: '', p1: '', p2: '', chars1: [], chars2: [], auto1: [], auto2: [], costume1: -1, costume2: -1, score1: startScore(), score2: startScore(), wins1: 0, wins2: 0, bestOf: 1, source: 'manual', game: cfg.game || 'ssbu', eventName: '', stages: [], maps: [] });
 const clampScore = (n) => Math.max(0, Math.min(99, Math.round(Number(n) || 0)));
-// Game wins inside a set (the Bo3/Bo5 pips), separate from the score badge which crews use for stocks.
+// Game wins inside a set (the Bo3/Bo5 pips). In a crew battle the number counts stocks, and in a team game
+// maps, so there the two are kept apart. Everywhere else both are the games won, so changing one changes
+// the other: the number and the bubbles on the scoreboard always agree.
 const clampWins = (n) => Math.max(0, Math.min(3, Math.round(Number(n) || 0)));
+const winsFollowScore = () => !crewsOn() && !isTeamGame(state.current.game);
+function setScore(side, n) {
+  state.current[`score${side}`] = clampScore(n);
+  if (winsFollowScore()) state.current[`wins${side}`] = clampWins(n);
+}
+function setWins(side, n) {
+  state.current[`wins${side}`] = clampWins(n);
+  if (winsFollowScore()) state.current[`score${side}`] = clampWins(n);
+}
 const BEST_OF = [1, 3, 5];
 const savedState = readJson(STATE_PATH, {});
 // What the Starting Soon, BRB and Casters screens show besides the set: a line the operator types, and
@@ -1320,8 +1344,10 @@ function patchCurrent(body) {
   for (const k of ['setId', 'setLetter', 'round', 'p1', 'p2', 'source']) {
     if (typeof b[k] === 'string') state.current[k] = b[k].slice(0, 120);
   }
-  for (const k of ['score1', 'score2']) if (b[k] !== undefined) state.current[k] = clampScore(b[k]);
-  for (const k of ['wins1', 'wins2']) if (b[k] !== undefined) state.current[k] = clampWins(b[k]);
+  for (const side of [1, 2]) {
+    if (b[`wins${side}`] !== undefined) setWins(side, b[`wins${side}`]);
+    if (b[`score${side}`] !== undefined) setScore(side, b[`score${side}`]);
+  }
   if (b.bestOf !== undefined && BEST_OF.includes(Number(b.bestOf))) state.current.bestOf = Number(b.bestOf);
   if (typeof b.game === 'string' && GAMES[b.game] && stationGames().includes(b.game)) {
     state.current.game = b.game;
@@ -1751,6 +1777,7 @@ function updateConfig(body) {
   const lanChanged = !!next.network.lan !== !!(cfg.network && cfg.network.lan);
   next.detect.samplesMaxMb = Math.max(0, Math.round(Number(next.detect.samplesMaxMb) || 0));
   next.detect.stages = next.detect.stages !== false;
+  next.overlay = cleanOverlay(next.overlay, cfg.overlay.wins);
   next.setup = { dismissed: !!(next.setup && next.setup.dismissed) };
   const mmIn = (next.branding && next.branding.mm) || {};
   next.branding = {
@@ -2970,8 +2997,8 @@ async function handleDetectApi(route, req, res, url) {
     case 'POST /api/current/score': {
       // +1 / -1 on one side of the scoreboard (wins in the set).
       const { side, delta } = await readBody(req);
-      const key = Number(side) === 2 ? 'score2' : 'score1';
-      state.current[key] = clampScore((state.current[key] || 0) + (Number(delta) || 0));
+      const n = Number(side) === 2 ? 2 : 1;
+      setScore(n, (state.current[`score${n}`] || 0) + (Number(delta) || 0));
       persistState();
       broadcast();
       sendJson(res, 200, { ok: true, score1: state.current.score1, score2: state.current.score2 });
@@ -3264,8 +3291,8 @@ async function handleDeck(req, res, url) {
       await stopRecording();
       done = 'Ended and saved';
     } else if (rest[0] === 'score' && /^[12]$/.test(rest[1] || '') && /^(up|down)$/.test(rest[2] || '')) {
-      const k = rest[1] === '2' ? 'score2' : 'score1';
-      state.current[k] = clampScore((state.current[k] || 0) + (rest[2] === 'up' ? 1 : -1));
+      const n = rest[1] === '2' ? 2 : 1;
+      setScore(n, (state.current[`score${n}`] || 0) + (rest[2] === 'up' ? 1 : -1));
       persistState();
       broadcast();
       done = `${state.current.score1} - ${state.current.score2}`;

@@ -13,7 +13,8 @@
 2. **Characters…** (optional). Tap the fighters in the order they were played. Type to search, Enter picks the top match.
    With the detector on, characters fill in by themselves when the VS screen shows (chips marked "auto"). Glance at them before End & Save.
 3. Stages fill in during each game (chips **G1**, **G2** under the round). Wrong? Pick the right one on the chip.
-4. Keep score with **+1** / **-1** under each name as games finish (shows on the stream overlay). Optional; it resets with the next set.
+4. Keep score with **+1** / **-1** under each name as games finish, or tap the bubbles; both move together. Optional; it resets with the next set.
+   The **On stream** line picks what viewers see: numbers, bubbles, both or no score. The tick beside it shows or hides "Best of 3".
 5. **START RECORDING** the moment the players sit down. You can still fix names and characters while it records.
 6. Set over? **END & SAVE**, then tap it again to confirm. Done. The form clears for the next set.
 7. Filling in the stream worksheet? Tap **Copy row** on the log line and paste it in.

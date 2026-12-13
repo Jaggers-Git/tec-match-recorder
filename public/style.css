@@ -399,7 +399,13 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .score .label { font-family: var(--display); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .score-num { font-family: var(--display); font-size: 28px; font-weight: 700; min-width: 40px; text-align: center; line-height: 1; }
 .score-btn { min-width: 46px; font-family: var(--display); font-weight: 700; }
-/* Game-win pips (Bo3 / Bo5): separate from the Wins badge, which crews use for stocks. */
+/* What the scoreboard on the stream shows, one line above the players. */
+.on-stream { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -2px 0 12px; }
+.on-stream .label { font-family: var(--display); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.on-stream .game-select { margin-right: 0; }
+.on-stream .check { margin: 0; flex-wrap: nowrap; }
+.on-stream .check > span { flex: none; }
+/* Game-win pips (Bo3 / Bo5): they follow the Wins number, except in crew battles, where that counts stocks. */
 .games { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .games .label { font-family: var(--display); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .pips { display: flex; gap: 8px; }

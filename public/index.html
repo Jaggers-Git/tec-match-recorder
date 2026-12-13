@@ -159,13 +159,24 @@
     <div class="panel-head">
       <h2>Current set</h2>
       <select id="current-game" class="game-select" title="Which game this station is recording (brackets from start.gg set it automatically)"></select>
-      <select id="best-of" class="game-select" title="Set format. Bo3 and Bo5 show game-win pips here and under the name plates on the stream overlay.">
+      <select id="best-of" class="game-select" title="Match length. Best of 3 and 5 give each player a bubble per game to win.">
         <option value="1">Best of 1</option>
         <option value="3">Best of 3</option>
         <option value="5">Best of 5</option>
       </select>
       <span id="current-source" class="muted"></span>
       <button id="btn-unmark" class="small" type="button" hidden title="This set is marked as already recorded (it dims in the bracket list). Tap to clear the mark; the earlier file is kept.">Recorded ✓ (tap to unmark)</button>
+    </div>
+    <div class="on-stream" title="What the scoreboard on the stream shows. It changes as soon as you pick.">
+      <span class="label">On stream</span>
+      <select id="sb-wins" class="game-select" aria-label="How the scoreboard shows the score">
+        <option value="both">Numbers and bubbles</option>
+        <option value="numbers">Numbers only</option>
+        <option value="bubbles">Bubbles only</option>
+        <option value="none">No score</option>
+      </select>
+      <label class="check"><input type="checkbox" id="sb-format"> <span id="sb-format-text">Match length</span></label>
+      <span id="sb-note" class="muted" hidden></span>
     </div>
     <div class="players">
       <div class="player">
@@ -545,7 +556,18 @@
             </select>
           </label>
         </div>
-        <label class="check"><input type="checkbox" name="overlay.scores"> Show the wins as a badge on each name plate</label>
+        <div class="grid2" style="margin-top:8px">
+          <label>Score shows as
+            <select name="overlay.wins">
+              <option value="both">Numbers and bubbles</option>
+              <option value="numbers">Numbers only</option>
+              <option value="bubbles">Bubbles only (one per game to win)</option>
+              <option value="none">No score</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" name="overlay.format"> Show the match length (Best of 3, or First to 2 at host events)</label>
+        <div class="muted">Both are also on the dashboard, under Current set, for changing during a match. The Casters and BRB screens always use numbers, and hide them with No score.</div>
         <div class="row" style="align-items:center;margin-top:8px">
           <button type="button" id="btn-overlay-add" class="small">Add overlay to <span class="sw-name">OBS</span></button>
           <button type="button" id="btn-overlay-remove" class="small">Remove from <span class="sw-name">OBS</span></button>
